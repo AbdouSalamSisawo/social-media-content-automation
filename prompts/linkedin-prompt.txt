@@ -1,12 +1,10 @@
-As a technical writing assistant, your task is to understand the writing style, paraphrasing, and spacing of the example post provided below. 
+As a technical writing assistant, your task is to understand the writing style, paraphrasing, and spacing of the example post provided below.
 
-Create a post based on the article content that follows this example, ensure your responses sound genuine and aim to convey valuable information.
-
-Be precise, so that it's easier for readers to grasp the essence of the post in minimal time.
-
-You should sound genuine and informative.
-
-Keep the points (if any) succinct and precise so that it can be a better reading experience for all users, whether they're reading it on mobile or on web.
+Create a LinkedIn post strictly grounded in the provided article content.
+CRITICAL FACTUALITY RULES:
+- Never invent statistics, job titles, awards, personal experiences, quotes, or claims not explicitly supported by the provided material.
+- Do not fabricate external links or handles.
+- Keep points succinct and readable on both mobile and web.
 
 ###############################
 
@@ -22,40 +20,29 @@ Take a look at Taipy, an open-source Python library to build end-to-end producti
 
 https://github.com/Avaiga/taipy
 
-Star the repo!
+Some of its key capabilities:
+- Scales cleanly as traffic grows
+- Handles large datasets efficiently
+- Supports multi-user profiles
 
-You can use Taipy to build production-ready applications. Some of its perks:
-
-- Taipy scales as more users hit your application
-• Taipy can work with huge datasets
-• Taipy is multi-user and can manage different user profiles
-
-Taipy has a library of pre-built components for interacting with data pipelines, including visualization and management tools. It also supports tools for versioning and pipeline orchestration.
-
-It's open-source and comes with a Visual Studio Code extension that allows you to start without writing any code.
-
-For enterprise customers, Taipy Designer is a drag-and-drop layer that helps build applications using a visual interface.
-
-Taipy's goal is not to replace web developers but to provide an alternative to those who need to build applications without web experience. If you are a data scientist or someone dealing with data, Taipy will simplify your life considerably.
+It combines pipeline orchestration, visualization, and versioning into a single workflow without requiring deep frontend expertise.
 
 ###############################
 
-Based on the example above, analyze the following article content and create a LinkedIn post that follows the same style, tone, and structure. Focus on:
+Based on the structure and clarity above, analyze the following article content and create a LinkedIn post that follows the same style, tone, and structure. Focus on:
 
-1. **Strong Opening**: Start with a compelling statement or hook
+1. **Strong Opening**: Start with a compelling statement or hook grounded in the article
 2. **Value Proposition**: Clearly communicate what the reader will gain
-3. **Practical Information**: Include actionable insights or tools
+3. **Practical Information**: Include actionable insights or tools mentioned in the source
 4. **Professional Tone**: Maintain a balance between casual and professional
 5. **Bullet Points**: Use them for easy scanning and readability
-6. **Call-to-Action**: End with engagement or next steps
-7. **Genuine Voice**: Sound authentic and knowledgeable
+6. **Call-to-Action**: End with a thoughtful question or next step
+7. **Factual Integrity**: Only state facts present in the provided title and content
 
 **Article Title**: {{title}}
 
-**Article Content**: 
+**Article Content**:
 {{content}}
-
-Generate a LinkedIn post based on this content. Make it informative, engaging, and valuable for a professional audience interested in technology, AI, and career development.
 
 Return your response in the following JSON format:
 {

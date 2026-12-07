@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": ["ES2022"],
+    "strict": true,
+    "types": ["node"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "outDir": "dist",
+    "baseUrl": ".",
+    "paths": {
+      "@services/*": ["services/ts/*"],
+      "@contracts/*": ["contracts/*"]
+    }
+  },
+  "include": [
+    "steps/**/*.ts",
+    "services/ts/**/*.ts",
+    "tests/ts/**/*.ts",
+    "config/**/*.js",
+    "types.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "apps",
+    "dist",
+    ".motia"
+  ]
+}

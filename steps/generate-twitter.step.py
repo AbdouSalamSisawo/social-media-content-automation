@@ -1,68 +1,54 @@
-import os
-import json
-from pydantic import BaseModel, HttpUrl
-from datetime import datetime
-from dotenv import load_dotenv
-from openai import AsyncOpenAI
+from datetime import datetime, timezone
+from pathlib import Path
+import sys
 
-load_dotenv()
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
+from services.py.ai_provider import generate_structured_json
+from services.py.contracts import GenerateContentInput
 
-openai_client = AsyncOpenAI(api_key=OPENAI_API_KEY)
-
-class GenerateInput(BaseModel):
-    requestId: str
-    url: HttpUrl
-    title: str
-    content: str
-    timestamp: int
 
 config = {
     'type': 'event',
     'name': 'TwitterGenerate',
-    'description': 'Generates Twitter content',
+    'description': 'Generates X (Twitter) thread using configured AI provider (OpenAI or Ollama)',
     'subscribes': ['generate-content'],
     'emits': ['twitter-schedule'],
-    'input': GenerateInput.model_json_schema(),
-    'flows': ['content-generation']
+    'input': GenerateContentInput.model_json_schema(),
+    'flows': ['content-generation'],
 }
 
+
 async def handler(input, context):
-    try:
-        with open("prompts/twitter-prompt.txt", "r", encoding='utf-8') as f:
-            twitterPromptTemplate = f.read()
-        
-        twitterPrompt = twitterPromptTemplate.replace('{{title}}', input['title']).replace('{{content}}', input['content'])
+    prompt_path = REPO_ROOT / 'prompts' / 'twitter-prompt.txt'
+    prompt_template = prompt_path.read_text(encoding='utf-8')
+    prompt = (
+        prompt_template
+        .replace('{{title}}', str(input['title']))
+        .replace('{{content}}', str(input['content']))
+    )
 
-        context.logger.info("🔄 Twitter content generation started...")
+    context.logger.info('Twitter/X content generation started...')
+    result = await generate_structured_json(prompt, fallback_key='text')
 
-        twitter_content = await openai_client.chat.completions.create(
-                model="gpt-4o",
-                messages=[{'role': 'user', 'content': twitterPrompt}],
-                temperature=0.7,
-                max_tokens=2000,
-                response_format={'type': 'json_object'}
-        )  
+    context.logger.info(
+        f"Twitter/X content generated via {result.provider}/{result.model}"
+    )
 
-        try:
-            twitter_content = json.loads(twitter_content.choices[0].message.content)
-        except Exception:
-            twitter_content = {'text': twitter_content.choices[0].message.content}
-
-        context.logger.info(f"🎉 Twitter content generated successfully!")
-
-        await context.emit({
-            'topic': 'twitter-schedule',
-            'data': {
-                'requestId': input['requestId'],
-                'url': input['url'],
-                'title': input['title'],
-                'content': twitter_content,
-                'generatedAt': datetime.now().isoformat(),
-                'originalUrl': input['url']
-            }
-        })
-    except Exception as e:
-        context.logger.error(f"❌ Content generation failed: {e}")
-        raise e
+    source_url = str(input['url'])
+    await context.emit({
+        'topic': 'twitter-schedule',
+        'data': {
+            'requestId': input['requestId'],
+            'url': source_url,
+            'title': input['title'],
+            'content': result.content,
+            'generatedAt': datetime.now(timezone.utc).isoformat(),
+            'originalUrl': source_url,
+            'provider': result.provider,
+            'model': result.model,
+            'metadata': input.get('metadata') or {},
+        },
+    })

@@ -91,6 +91,8 @@ public
 # Temporary folders
 tmp/
 temp/
+data/
+storage/
 
 # Editor directories and files
 .vscode/

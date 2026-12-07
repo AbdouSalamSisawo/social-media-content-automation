@@ -1,13 +1,25 @@
 {
   "name": "social-media-automation",
-  "description": "AI-powered social media automation workflow that scrapes articles and generates viral social media posts using Motia",
+  "version": "0.2.0",
+  "description": "AI-powered social media content automation and publishing studio built on Motia",
   "scripts": {
-    "prepare": "python3 -m venv python_modules && source python_modules/bin/activate && pip install -r requirements.txt",
-    "dev": "source python_modules/bin/activate && motia dev",
-    "dev:debug": "source python_modules/bin/activate && motia dev --debug",
-    "build": "source python_modules/bin/activate && motia build",
-    "clean": "rm -rf dist .motia .mermaid node_modules python_modules",
-    "generate:config": "motia get-config --output ./"
+    "setup:py": "node scripts/setup-python.mjs",
+    "setup": "npm install && npm run setup:py && npm run db:migrate",
+    "dev:motia": "node scripts/run-motia.mjs dev",
+    "dev:debug": "node scripts/run-motia.mjs dev --debug",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev": "node scripts/dev-all.mjs",
+    "build:motia": "node scripts/run-motia.mjs build",
+    "build:web": "npm --prefix apps/web run build",
+    "build": "npm run build:motia && npm run build:web",
+    "db:migrate": "node scripts/migrate.mjs",
+    "auth:seed": "node scripts/seed-admin.mjs",
+    "generate:config": "node scripts/run-motia.mjs get-config --output ./",
+    "test:ts": "vitest run",
+    "test:py": "node scripts/run-python-tests.mjs",
+    "test": "npm run test:ts && npm run test:py",
+    "typecheck": "tsc --noEmit",
+    "clean": "node scripts/clean.mjs"
   },
   "keywords": [
     "motia",
@@ -18,17 +30,23 @@
     "web-scraping"
   ],
   "dependencies": {
-    "motia": "^0.4.0-beta.90",
+    "@aws-sdk/client-s3": "^3.777.0",
+    "@aws-sdk/s3-request-presigner": "^3.777.0",
     "@mendable/firecrawl-js": "^1.0.0",
-    "openai": "^4.90.0",
+    "axios": "^1.10.0",
     "dotenv": "^16.5.0",
-    "zod": "^3.25.67",
-    "axios": "^1.10.0"
+    "motia": "^0.4.0-beta.90",
+    "openai": "^4.90.0",
+    "pg": "^8.14.1",
+    "zod": "^3.25.67"
   },
   "devDependencies": {
     "@types/node": "^20.17.28",
+    "@types/pg": "^8.11.11",
     "@types/react": "^18.3.23",
     "ts-node": "^10.9.2",
-    "typescript": "^5.8.3"
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
   }
 }
