@@ -74,3 +74,21 @@ Each phase is structured around discrete, testable engineering milestones with d
 | **Windows Dev Environment Differences** | Medium | Reference repo uses Unix shell syntax (`python3`, `source`, `rm -rf`) and lacks `ffmpeg` locally. | Replace with cross-platform Node/PowerShell scripts, document `winget` installation for `ffmpeg`, and test all Motia Python/TS flows directly on Windows. |
 | **Firecrawl / YouTube Rate Limits & Blocks** | Medium | Paywalled articles, bot-protected sites, or videos without transcripts fail extraction. | Graceful error taxonomy, retries with backoff, and seamless fallback to user-pasted text/PDFs without breaking campaign workflows. |
 | **Long-Running Video / FFmpeg Jobs** | Medium | Video transcoding and Whisper transcription exceed HTTP request timeouts. | Execute strictly inside asynchronous Motia event steps with persistent job progress persisted to DB and streamed to the UI. |
+
+---
+
+## 3. Re-Audit Additions (2026-12-09)
+
+### New Phase 1 entry criteria
+1. Install the toolchain on this machine: Node.js 22 LTS, Python 3.12, and later FFmpeg. None of them is installed.
+2. Resolve ADR-009 (Motia version) and the ADR-002 addendum (one SQL dialect).
+3. Run a Motia spike: one Python step and one TypeScript step, connected by a queue, running on Windows.
+4. Get `npm run typecheck`, `npm test` and `npm run test:py` passing on the existing code before adding features. They have never run.
+
+### Additional risks
+
+| Risk | Severity | Impact | Mitigation |
+| --- | --- | --- | --- |
+| **Motia upstream moved to iii; npm package quiet since 2026-03** | High | The framework the charter requires may change again or stop receiving fixes. | Keep steps as thin adapters over `services/`, run the spike before committing to a version, and record the fallback rule in ADR-009. |
+| **Earlier Phase 1 code was never executed** | High | More defects like `acec401` are likely. | Make tests and a type-check pass on the existing code the first Phase 1 milestone. |
+| **Typefully v2 contract mismatch** | Medium | Every Typefully draft request would fail. | Rewrite against `/v2/social-sets/{id}/drafts` with `platforms`, with tests against recorded fixtures. |

@@ -82,3 +82,22 @@
   1. *Serverless Functions (Vercel/Lambda)*: Incompatible with persistent Motia event loops, polyglot Python+Node subprocesses, cron schedules, and FFmpeg video jobs.
   2. *Self-hosted on user's Windows laptop*: Fails the hard requirement that scheduled publishing continues when the laptop is switched off.
 - **Trade-offs:** Requires a small monthly cloud container budget for always-on execution; completely free or near-free tiers cover initial single-user usage on Neon, R2, and Vercel.
+
+---
+
+## ADR-002 Addendum: One SQL Dialect (2026-12-09)
+- **Status:** Proposed — **Requires Approval**
+- **Context:** ADR-002 rejects SQLite, but the Phase 1 code runs on both SQLite and PostgreSQL and uses SQLite by default. The publishing queue relies on `SELECT … FOR UPDATE SKIP LOCKED` so that only one worker can claim a due post. SQLite does not support it. Supporting both dialects would also mean testing every query twice.
+- **Recommendation:** Use **PostgreSQL only**, in development and in production. On Windows without Docker, use either a free **Neon** dev branch (nothing to install) or the native PostgreSQL installer (`winget install PostgreSQL.PostgreSQL.17`). Remove the SQLite code paths.
+- **Alternative:** Keep SQLite for zero-setup local development and PostgreSQL in production. This costs two dialects, a weaker local queue lock, and differences that would only show up after deployment.
+
+---
+
+## ADR-009: Motia Version Path (2026-12-09)
+- **Status:** Proposed — **Requires Approval** (this blocks Phase 1)
+- **Context:** The repository pins `motia@^0.4.0-beta.90`. Upstream has since changed course (see ARCHITECTURE §10.2). `motia@1.0.x` runs on the **iii engine**, a separate binary that has a Windows PowerShell installer and is licensed under Elastic License 2.0. 1.0 renames the core concepts (`triggers`, `enqueues`, `enqueue()`), and its Python SDK is the PyPI package `motia`. The npm `latest` tag is still an RC, and the package has had no release since 2026-03-18. The 0.x line stopped at `0.17.14-beta.196`.
+- **Options:**
+  1. **Motia 1.0 on iii (recommended).** This is the maintained direction. Its trigger and queue model fits the planned flows (HTTP, queues, cron for the publishing dispatcher), and it supports both Python and TypeScript steps, as the charter requires. Risks: the npm package is still tagged RC and has been quiet for nine months, which means a new external runtime binary, and examples cover TypeScript more than Python. Mitigation: business logic already lives in `services/`, so the steps stay thin adapters. The first Phase 1 task is a spike that runs one Python step and one TypeScript step on Windows before anything else is built on 1.0.
+  2. **Motia 0.17.x (last of the 0.x line).** This keeps the reference repository's `emits`/`subscribes` model and Workbench. Risks: it is frozen and will receive no fixes, and a forced migration later would touch every step.
+  3. **Stay on 0.4.0-beta.90.** Rejected: it is an early beta, about 100 releases behind even the 0.x line, and has known Windows Python issues.
+- **Decision rule if the spike fails:** if Motia 1.0 cannot run a Python step on Windows, fall back to option 2 and record the reason here. Motia stays the orchestration framework either way, as the charter requires.
