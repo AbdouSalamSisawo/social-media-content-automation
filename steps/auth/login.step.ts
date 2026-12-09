@@ -49,9 +49,10 @@ export const handler: ApiRouteHandler<{ email: string; password: string }> = asy
     return {
       status: 200,
       headers: { 'Set-Cookie': cookie },
+      // The session token travels only in the HttpOnly cookie. Returning it in the
+      // body would expose it to page scripts and defeat the HttpOnly protection.
       body: {
         user: result.session,
-        token: result.token,
       },
     }
   } catch (error) {
