@@ -1,3 +1,6 @@
+# Pinned toolchain binaries (npm run setup:iii)
+.tools/
+
 # Dependencies
 .motia
 node_modules/
