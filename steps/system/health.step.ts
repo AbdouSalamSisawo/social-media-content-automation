@@ -1,40 +1,46 @@
-import { ApiRouteConfig, ApiRouteHandler } from 'motia'
+import type { Handlers, StepConfig } from 'motia'
 import { getIntegrationReadiness, validateStartupConfig } from '../../services/ts/config'
 import { getSharedDb } from '../../services/ts/db/client'
 
-export const config: ApiRouteConfig = {
-  type: 'api',
-  name: 'SystemHealthAPI',
-  description: 'Returns service health and integration readiness without exposing secrets',
-  path: '/api/health',
-  method: 'GET',
-  emits: [],
+export const config = {
+  name: 'SystemHealth',
+  description: 'Liveness and readiness: database connectivity and which integrations are configured (never secrets)',
   flows: ['system'],
-}
+  triggers: [{ type: 'http', method: 'GET', path: '/api/health' }],
+  enqueues: [],
+} as const satisfies StepConfig
 
-export const handler: ApiRouteHandler = async () => {
-  const startup = validateStartupConfig()
-  const readiness = getIntegrationReadiness()
-  let dbConnected = false
-  let ownerConfigured = false
-
+export const handler: Handlers<typeof config> = async () => {
+  let configError: string | null = null
+  let warnings: string[] = []
   try {
-    const db = getSharedDb()
-    const row = await db.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM users')
-    dbConnected = true
-    ownerConfigured = Number(row?.cnt ?? 0) > 0
-  } catch {
-    dbConnected = false
+    warnings = validateStartupConfig().warnings
+  } catch (err) {
+    configError = err instanceof Error ? err.message : String(err)
   }
 
+  let database: 'ok' | 'unreachable' | 'not_configured' = 'not_configured'
+  let ownerConfigured = false
+  if (getIntegrationReadiness().database.configured) {
+    try {
+      const row = await getSharedDb().get<{ users: number }>('SELECT count(*)::int AS users FROM users')
+      database = 'ok'
+      ownerConfigured = (row?.users ?? 0) > 0
+    } catch {
+      database = 'unreachable'
+    }
+  }
+
+  const ok = database === 'ok' && !configError
   return {
-    status: dbConnected ? 200 : 503,
+    status: ok ? 200 : 503,
     body: {
-      ok: dbConnected,
-      dbConnected,
+      ok,
+      database,
       ownerConfigured,
-      warnings: startup.warnings,
-      readiness,
+      configError,
+      warnings,
+      readiness: getIntegrationReadiness(),
       timestamp: new Date().toISOString(),
     },
   }

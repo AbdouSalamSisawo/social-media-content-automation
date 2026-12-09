@@ -1,23 +1,20 @@
-import { ApiRouteConfig, ApiRouteHandler } from 'motia'
-import { requireSession } from '../../services/ts/auth/middleware'
+import { logger, type Handlers, type StepConfig } from 'motia'
+import { internalError, requireSession } from '../../services/ts/http'
 
-export const config: ApiRouteConfig = {
-  type: 'api',
-  name: 'AuthSessionAPI',
-  description: 'Returns the currently authenticated user session',
-  path: '/api/auth/session',
-  method: 'GET',
-  emits: [],
+export const config = {
+  name: 'AuthSession',
+  description: 'Returns the signed-in user, or 401',
   flows: ['auth'],
-}
+  triggers: [{ type: 'http', method: 'GET', path: '/api/auth/session' }],
+  enqueues: [],
+} as const satisfies StepConfig
 
-export const handler: ApiRouteHandler = async (req) => {
-  const auth = await requireSession(req)
-  if (!auth.ok) {
-    return { status: auth.status, body: auth.body }
-  }
-  return {
-    status: 200,
-    body: { user: auth.session },
+export const handler: Handlers<typeof config> = async ({ request }) => {
+  try {
+    const auth = await requireSession(request.headers)
+    if (!auth.ok) return auth.response
+    return { status: 200, body: { user: auth.session } }
+  } catch (err) {
+    return internalError(err, logger)
   }
 }
