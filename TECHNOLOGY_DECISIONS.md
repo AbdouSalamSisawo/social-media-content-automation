@@ -122,3 +122,19 @@
   5. **Security defaults to override:** the engine's worker port binds `0.0.0.0:49134`, and anonymous telemetry is on unless `III_TELEMETRY_ENABLED=false`. Bind to loopback locally and disable telemetry.
   6. **Durability:** queues use `BuiltinQueueAdapter` and state uses a file-backed KV store. Neither is the system of record. Publishing state, idempotency keys and schedules live in PostgreSQL. Motia queues only carry work signals, and the cron dispatcher re-derives due work from the database, so a lost queue message delays a post but never loses or duplicates one.
 - **Accepted risk:** this combination has been frozen since March 2026, and iii has since moved to a different architecture. Steps stay thin adapters over `services/`, so a later move (to a newer Motia, or to iii workers directly) only touches `steps/`.
+
+---
+
+## ADR-010: Engine Constraints Found End-to-End, and How the Design Absorbs Them (2026-12-09)
+
+Running the full stack (iii 0.9.0, Motia 1.0.4-rc.1, both workers, PostgreSQL) end to end showed two behaviours that unit tests cannot see.
+
+1. **Steps cannot set response headers.** The engine silently drops the `headers` a step returns, whether as an object or as `"Name: value"` strings. The SDK's streaming `response.headers()` path fails with a WebSocket 404 and crashes the Node worker. A `Set-Cookie` from the API therefore never reaches a browser.
+   - **Decision:** the API authenticates with `Authorization: Bearer <session token>`. Login returns the token in the response body. The Next.js server (the BFF from ADR-004) is the only API client. It keeps the token in its own `HttpOnly; Secure; SameSite=Lax` cookie and forwards it on each call, so browser JavaScript never sees it. The API ignores cookies entirely.
+   - **Consequences:** CSRF protection moves to the BFF, where cookies live. The API keeps its JSON and `Origin` checks as defence in depth. The API should stay on loopback or a private network, as `API_HOST` already defaults.
+   - **Supersedes:** this replaces the API-set cookie introduced with the auth endpoints. Tokens are still stored only as SHA-256 hashes, and logout still revokes the session server-side.
+2. **Queues are competing consumers.** When several steps subscribe to one topic, each message goes to only one of them. Two generation steps on `content.generate` produced only one draft.
+   - **Decision:** work that must happen once per platform uses one topic per platform (`content.generate.linkedin`, `content.generate.x`). `contracts/topics.json` records the topics and states the rule, and tests in both languages check against it.
+   - **Side benefit:** each platform retries independently.
+
+Both constraints belong to the pinned engine. If a later engine upgrade lifts them (see the ADR-009 accepted risk), only `services/ts/http` and the topic map change.

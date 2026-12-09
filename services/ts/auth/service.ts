@@ -111,7 +111,7 @@ export class AuthService {
     password: string
     ipAddress?: string | null
     userAgent?: string | null
-  }): Promise<{ token: string; session: SessionContext }> {
+  }): Promise<{ token: string; expiresAt: Date; session: SessionContext }> {
     const email = opts.email.trim().toLowerCase()
     const user = await this.db.get<{ id: string; email: string; name: string; password_hash: string; is_active: boolean }>(
       'SELECT id, email, name, password_hash, is_active FROM users WHERE lower(email) = $1',
@@ -156,6 +156,7 @@ export class AuthService {
 
     return {
       token,
+      expiresAt,
       session: {
         sessionId,
         userId: user.id,

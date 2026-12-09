@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { AuthError, AuthService } from '../../services/ts/auth/service'
 import { getConfig } from '../../services/ts/config'
 import { getSharedDb } from '../../services/ts/db/client'
-import { RateLimiter, checkCsrf, header, internalError, sessionCookie } from '../../services/ts/http'
+import { RateLimiter, checkCsrf, header, internalError } from '../../services/ts/http'
 
 const bodySchema = z.object({
   email: z.string().email().max(254),
@@ -16,7 +16,7 @@ const global = new RateLimiter(100, 60_000)
 
 export const config = {
   name: 'AuthLogin',
-  description: 'Signs in with email and password and sets an HttpOnly session cookie',
+  description: 'Signs in with email and password; returns a session token for the web app server to keep',
   flows: ['auth'],
   triggers: [{ type: 'http', method: 'POST', path: '/api/auth/login', bodySchema }],
   enqueues: [],
@@ -35,16 +35,14 @@ export const handler: Handlers<typeof config> = async ({ request }) => {
   }
 
   try {
-    const { token, session } = await new AuthService(getSharedDb()).login({
+    const { token, expiresAt, session } = await new AuthService(getSharedDb()).login({
       email,
       password: parsed.data.password,
       userAgent: header(request.headers, 'user-agent') ?? null,
     })
-    return {
-      status: 200,
-      headers: { 'Set-Cookie': sessionCookie(token, getConfig().auth.sessionTtlHours * 3600) },
-      body: { user: session },
-    }
+    // The web app server stores this token in its own HttpOnly cookie and
+    // never passes it to browser JavaScript.
+    return { status: 200, body: { user: session, sessionToken: token, expiresAt: expiresAt.toISOString() } }
   } catch (err) {
     if (err instanceof AuthError) return { status: 401, body: { error: err.message } }
     return internalError(err, logger)

@@ -1,22 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { RateLimiter, checkCsrf, parseCookies, sessionCookie, sessionToken } from '../../services/ts/http'
+import { RateLimiter, checkCsrf, sessionToken } from '../../services/ts/http'
 
-describe('cookies', () => {
-  it('parses cookies and ignores malformed values', () => {
-    expect(parseCookies('a=1; smca_session=abc%20def; bad=%E0%A4%A')).toEqual({ a: '1', smca_session: 'abc def' })
-    expect(parseCookies(undefined)).toEqual({})
+describe('session token', () => {
+  const token = 'abcdefghijklmnopqrstuvwxyz012345-_AB'
+
+  it('reads only a well-formed bearer token', () => {
+    expect(sessionToken({ authorization: `Bearer ${token}` })).toBe(token)
+    expect(sessionToken({ authorization: `  Bearer  ${token} ` })).toBe(token)
+    expect(sessionToken({ authorization: `Basic ${token}` })).toBeNull()
+    expect(sessionToken({ authorization: 'Bearer short' })).toBeNull()
+    expect(sessionToken({ authorization: 'Bearer has spaces in it, not a token' })).toBeNull()
   })
 
-  it('reads the session token only from the cookie', () => {
-    expect(sessionToken({ cookie: 'smca_session=tok' })).toBe('tok')
-    expect(sessionToken({ authorization: 'Bearer tok' })).toBeNull()
-  })
-
-  it('sets HttpOnly and SameSite=Lax on the session cookie', () => {
-    const cookie = sessionCookie('tok', 60)
-    expect(cookie).toContain('HttpOnly')
-    expect(cookie).toContain('SameSite=Lax')
-    expect(cookie).toContain('Max-Age=60')
+  it('ignores cookies: browsers never hold the API token', () => {
+    expect(sessionToken({ cookie: `smca_session=${token}` })).toBeNull()
   })
 })
 
