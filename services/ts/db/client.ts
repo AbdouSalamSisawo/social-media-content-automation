@@ -1,143 +1,119 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
-import { Pool } from 'pg'
+import pg from 'pg'
 import { getConfig } from '../config'
+import { repoRoot } from '../paths'
 
-export type SqlParam = string | number | null
+export type SqlParam = string | number | boolean | Date | null | readonly unknown[] | Record<string, unknown>
 
-export interface DbClient {
-  engine: 'postgresql' | 'sqlite'
-  query<T = Record<string, unknown>>(sql: string, params?: SqlParam[]): Promise<T[]>
-  get<T = Record<string, unknown>>(sql: string, params?: SqlParam[]): Promise<T | null>
-  execute(sql: string, params?: SqlParam[]): Promise<{ changes: number }>
-  execScript(sql: string): Promise<void>
+/** Anything that can run a query: the pool, or a client inside a transaction. */
+export interface Queryable {
+  query<T = Record<string, unknown>>(sql: string, params?: readonly SqlParam[]): Promise<T[]>
+  get<T = Record<string, unknown>>(sql: string, params?: readonly SqlParam[]): Promise<T | null>
+  execute(sql: string, params?: readonly SqlParam[]): Promise<number>
+}
+
+export interface Db extends Queryable {
+  /** Runs fn in a transaction; rolls back if it throws. */
+  transaction<T>(fn: (tx: Queryable) => Promise<T>): Promise<T>
   close(): Promise<void>
 }
 
-export function rewritePlaceholdersForPg(sql: string): string {
-  let index = 0
-  let inSingleQuote = false
-  let out = ''
+// Return NUMERIC and BIGINT as JS numbers. Every such column here (costs, byte
+// sizes) fits safely in a double.
+pg.types.setTypeParser(pg.types.builtins.NUMERIC, (v) => Number(v))
+pg.types.setTypeParser(pg.types.builtins.INT8, (v) => Number(v))
 
-  for (let i = 0; i < sql.length; i++) {
-    const ch = sql[i]
-    if (ch === "'" && sql[i - 1] !== '\\') {
-      inSingleQuote = !inSingleQuote
-      out += ch
-      continue
-    }
-    if (ch === '?' && !inSingleQuote) {
-      index += 1
-      out += `$${index}`
-      continue
-    }
-    out += ch
+function wrap(runner: { query: pg.Pool['query'] }): Queryable {
+  return {
+    async query<T>(sql: string, params: readonly SqlParam[] = []) {
+      const res = await runner.query(sql, params as unknown[])
+      return res.rows as T[]
+    },
+    async get<T>(sql: string, params: readonly SqlParam[] = []) {
+      const res = await runner.query(sql, params as unknown[])
+      return (res.rows[0] as T | undefined) ?? null
+    },
+    async execute(sql: string, params: readonly SqlParam[] = []) {
+      const res = await runner.query(sql, params as unknown[])
+      return res.rowCount ?? 0
+    },
   }
-  return out
 }
 
-function resolveSqliteFilePath(databaseUrl: string): string {
-  const raw = databaseUrl.replace(/^sqlite:(\/\/)?/, '').replace(/^file:/, '')
-  if (raw === ':memory:') return raw
-  const repoRoot = path.resolve(__dirname, '..', '..', '..')
-  const resolved = path.isAbsolute(raw) ? raw : path.resolve(repoRoot, raw)
-  fs.mkdirSync(path.dirname(resolved), { recursive: true })
-  return resolved
-}
-
-export function createDbClient(databaseUrl: string = getConfig().databaseUrl): DbClient {
-  if (databaseUrl.startsWith('postgresql://') || databaseUrl.startsWith('postgres://')) {
-    const pool = new Pool({ connectionString: databaseUrl })
-    return {
-      engine: 'postgresql',
-      async query<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T[]> {
-        const res = await pool.query(rewritePlaceholdersForPg(sql), params)
-        return res.rows as T[]
-      },
-      async get<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T | null> {
-        const res = await pool.query(rewritePlaceholdersForPg(sql), params)
-        return (res.rows[0] as T | undefined) ?? null
-      },
-      async execute(sql: string, params: SqlParam[] = []): Promise<{ changes: number }> {
-        const res = await pool.query(rewritePlaceholdersForPg(sql), params)
-        return { changes: res.rowCount ?? 0 }
-      },
-      async execScript(sql: string): Promise<void> {
-        await pool.query(sql)
-      },
-      async close(): Promise<void> {
-        await pool.end()
-      },
-    }
+export function createDb(databaseUrl: string | undefined = getConfig().databaseUrl): Db {
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL is not set. See .env.example and DEVELOPMENT_GUIDE.md.')
   }
-
-  const filePath = resolveSqliteFilePath(databaseUrl)
-  const db = new DatabaseSync(filePath)
-  db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;')
+  if (!/^postgres(ql)?:\/\//.test(databaseUrl)) {
+    throw new Error('DATABASE_URL must be a PostgreSQL connection string (postgresql://...)')
+  }
+  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 })
+  // An idle client losing its connection must not crash the worker process.
+  pool.on('error', (err) => console.error('[db] idle client error:', err.message))
 
   return {
-    engine: 'sqlite',
-    async query<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T[]> {
-      const stmt = db.prepare(sql)
-      return stmt.all(...params) as T[]
+    ...wrap(pool),
+    async transaction<T>(fn: (tx: Queryable) => Promise<T>): Promise<T> {
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const result = await fn(wrap(client))
+        await client.query('COMMIT')
+        return result
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => undefined)
+        throw err
+      } finally {
+        client.release()
+      }
     },
-    async get<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T | null> {
-      const stmt = db.prepare(sql)
-      return (stmt.get(...params) as T | undefined) ?? null
-    },
-    async execute(sql: string, params: SqlParam[] = []): Promise<{ changes: number }> {
-      const stmt = db.prepare(sql)
-      const info = stmt.run(...params)
-      return { changes: Number(info.changes ?? 0) }
-    },
-    async execScript(sql: string): Promise<void> {
-      db.exec(sql)
-    },
-    async close(): Promise<void> {
-      db.close()
-    },
+    close: () => pool.end(),
   }
 }
 
+// Arbitrary constant identifying this app's migration lock.
+const MIGRATION_LOCK_ID = 7_316_002
+
+/**
+ * Applies pending migrations in filename order, each in its own transaction.
+ * An advisory lock stops two processes from migrating at the same time.
+ */
 export async function runMigrations(
-  db: DbClient,
-  migrationsDir: string = path.resolve(__dirname, '..', '..', '..', 'migrations'),
+  db: Db,
+  migrationsDir: string = path.join(repoRoot(), 'migrations'),
 ): Promise<string[]> {
   const files = fs
     .readdirSync(migrationsDir)
     .filter((file) => file.endsWith('.sql'))
     .sort()
 
-  const applied: string[] = []
-  await db.execScript(
-    'CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL);',
-  )
-
-  for (const file of files) {
-    const existing = await db.get<{ version: string }>(
-      'SELECT version FROM schema_migrations WHERE version = ?',
-      [file],
+  return db.transaction(async (tx) => {
+    await tx.execute('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK_ID])
+    await tx.execute(
+      `CREATE TABLE IF NOT EXISTS schema_migrations (
+         version TEXT PRIMARY KEY,
+         applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+       )`,
     )
-    if (existing) continue
-
-    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8')
-    await db.execScript(sql)
-    await db.execute(
-      'INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)',
-      [file, new Date().toISOString()],
+    const done = new Set(
+      (await tx.query<{ version: string }>('SELECT version FROM schema_migrations')).map((r) => r.version),
     )
-    applied.push(file)
-  }
-
-  return applied
+    const applied: string[] = []
+    for (const file of files) {
+      if (done.has(file)) continue
+      await tx.execute(fs.readFileSync(path.join(migrationsDir, file), 'utf8'))
+      await tx.execute('INSERT INTO schema_migrations (version) VALUES ($1)', [file])
+      applied.push(file)
+    }
+    return applied
+  })
 }
 
-let sharedDb: DbClient | null = null
+let sharedDb: Db | null = null
 
-export function getSharedDb(): DbClient {
-  if (!sharedDb) {
-    sharedDb = createDbClient()
-  }
+/** The process-wide connection pool used by steps. */
+export function getSharedDb(): Db {
+  if (!sharedDb) sharedDb = createDb()
   return sharedDb
 }

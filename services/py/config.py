@@ -39,7 +39,7 @@ class Settings:
 def get_settings() -> Settings:
     return Settings(
         env=os.getenv("NODE_ENV", "development"),
-        database_url=os.getenv("DATABASE_URL", "sqlite:./data/studio.db"),
+        database_url=os.getenv("DATABASE_URL", ""),
         storage_provider=os.getenv("STORAGE_PROVIDER", "local"),
         local_storage_dir=os.getenv("LOCAL_STORAGE_DIR", "./storage"),
         r2_account_id=os.getenv("R2_ACCOUNT_ID", ""),
