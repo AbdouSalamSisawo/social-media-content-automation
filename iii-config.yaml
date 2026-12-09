@@ -1,0 +1,89 @@
+# iii engine configuration for Motia 1.0 (engine pinned to 0.9.0, see ADR-009).
+# Started by `npm run dev` (scripts/dev.mjs). Values use ${VAR:default} substitution.
+#
+# Security: iii 0.9.0 always binds its worker port (49134) on 0.0.0.0 and has no
+# worker authentication. Deny iii.exe in the Windows Firewall prompt on public
+# networks, and never publish port 49134 from a cloud container. See SECURITY.md.
+
+modules:
+  - class: modules::stream::StreamModule
+    config:
+      port: ${STREAMS_PORT:3112}
+      host: 127.0.0.1
+      adapter:
+        class: modules::stream::adapters::KvStore
+        config:
+          store_method: file_based
+          file_path: ./data/iii/streams_store
+
+  - class: modules::state::StateModule
+    config:
+      adapter:
+        class: modules::state::adapters::KvStore
+        config:
+          store_method: file_based
+          file_path: ./data/iii/state_store.db
+
+  - class: modules::api::RestApiModule
+    config:
+      port: ${MOTIA_PORT:3111}
+      host: ${API_HOST:127.0.0.1}
+      default_timeout: 30000
+      concurrency_request_limit: 256
+      cors:
+        allowed_origins:
+          - ${APP_URL:http://localhost:3001}
+        allowed_methods:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - OPTIONS
+
+  - class: modules::observability::OtelModule
+    config:
+      enabled: ${OTEL_ENABLED:true}
+      service_name: social-media-content-automation
+      exporter: ${OTEL_EXPORTER_TYPE:memory}
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4317}
+      sampling_ratio: 1.0
+      memory_max_spans: 10000
+      metrics_enabled: true
+      metrics_exporter: memory
+      logs_enabled: true
+      logs_exporter: memory
+      logs_max_count: 2000
+
+  - class: modules::queue::QueueModule
+    config:
+      adapter:
+        class: modules::queue::BuiltinQueueAdapter
+
+  - class: modules::pubsub::PubSubModule
+    config:
+      adapter:
+        class: modules::pubsub::LocalAdapter
+
+  - class: modules::cron::CronModule
+    config:
+      adapter:
+        class: modules::cron::KvCronAdapter
+
+  # Workers. Commands run from the repository root. The launchers make sure a
+  # worker never outlives the engine (a Windows problem found in the ADR-009 spike).
+  - class: modules::shell::ExecModule
+    config:
+      watch:
+        - steps/**/*.ts
+        - services/ts/**/*.ts
+      exec:
+        - node scripts/workers/node-worker.mjs
+
+  - class: modules::shell::ExecModule
+    config:
+      watch:
+        - steps/**/*.py
+        - services/py/**/*.py
+      exec:
+        - node scripts/workers/python-worker.mjs
