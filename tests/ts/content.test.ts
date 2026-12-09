@@ -43,7 +43,12 @@ describe('startGeneration', () => {
       data: { workspaceId: s.workspaceId, userId: s.userId, materialId, platforms: ['linkedin', 'x'] },
     })
     const progress = await getMaterialProgress(db, s.workspaceId, materialId)
-    expect(progress?.material).toMatchObject({ status: 'pending', source_type: 'url', source_url: 'https://example.com/post' })
+    expect(progress?.material).toMatchObject({
+      status: 'pending',
+      source_type: 'url',
+      source_url: 'https://example.com/post',
+      requested_platforms: ['linkedin', 'x'],
+    })
     expect(progress?.runs).toHaveLength(1)
     expect(progress?.runs[0]).toMatchObject({ status: 'queued' })
   })

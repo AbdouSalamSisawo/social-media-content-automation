@@ -31,7 +31,7 @@ describe('CSRF guard', () => {
 
   it('rejects a foreign Origin and accepts the app origin', () => {
     expect(checkCsrf('POST', { ...json, origin: 'https://evil.example' })?.status).toBe(403)
-    expect(checkCsrf('POST', { ...json, origin: 'http://localhost:3001' })).toBeNull()
+    expect(checkCsrf('POST', { ...json, origin: 'http://127.0.0.1:3001' })).toBeNull()
   })
 })
 

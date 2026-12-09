@@ -32,7 +32,7 @@ modules:
       concurrency_request_limit: 256
       cors:
         allowed_origins:
-          - ${APP_URL:http://localhost:3001}
+          - ${APP_URL:http://127.0.0.1:3001}
         allowed_methods:
           - GET
           - POST

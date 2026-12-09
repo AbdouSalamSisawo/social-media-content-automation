@@ -1,8 +1,10 @@
-// Starts the local development stack: the iii engine, which in turn launches
-// the Node.js and Python Motia workers declared in iii-config.yaml.
+// Starts the local development stack: the iii engine (which launches the
+// Node.js and Python Motia workers declared in iii-config.yaml) and the
+// Next.js web app, the only client of the API.
 //
-// Usage: npm run dev        (Ctrl+C stops everything)
-//        npm run stop       (cleans up if a previous run was killed abruptly)
+// Usage: npm run dev                (Ctrl+C stops everything)
+//        npm run dev -- --api-only  (engine and workers, no web app)
+//        npm run stop               (cleans up if a previous run was killed abruptly)
 
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -31,29 +33,50 @@ const env = {
   ...process.env,
   // iii sends anonymous usage telemetry unless told not to.
   III_TELEMETRY_ENABLED: process.env.III_TELEMETRY_ENABLED ?? 'false',
+  // Next.js does the same.
+  NEXT_TELEMETRY_DISABLED: process.env.NEXT_TELEMETRY_DISABLED ?? '1',
 }
 
+const apiOnly = process.argv.includes('--api-only')
+const children = []
+
 const engine = spawn(iiiBin, ['-c', 'iii-config.yaml'], { cwd: rootDir, env, stdio: 'inherit' })
+children.push(engine)
 const port = env.MOTIA_PORT || '3111'
-console.log(`\n[dev] iii engine starting; API on http://127.0.0.1:${port}\n`)
+console.log(`\n[dev] iii engine starting; API on http://127.0.0.1:${port} (called by the web app, not the browser)`)
+
+if (!apiOnly) {
+  const nextBin = path.join(rootDir, 'node_modules', 'next', 'dist', 'bin', 'next')
+  const webPort = env.WEB_PORT || '3001'
+  const web = spawn(process.execPath, [nextBin, 'dev', '--port', webPort, '--hostname', '127.0.0.1'], {
+    cwd: path.join(rootDir, 'apps', 'web'),
+    env,
+    stdio: 'inherit',
+  })
+  children.push(web)
+  console.log(`[dev] web app starting on http://127.0.0.1:${webPort}\n`)
+}
 
 let stopping = false
 function stop() {
   if (stopping) return
   stopping = true
-  if (engine.exitCode === null && engine.pid) {
+  for (const child of children) {
+    if (child.exitCode !== null || !child.pid) continue
     if (isWin) {
       // Kill the whole tree; Windows does not do this when a parent exits.
-      spawnSync('taskkill', ['/PID', String(engine.pid), '/T', '/F'], { stdio: 'ignore' })
+      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
     } else {
-      engine.kill('SIGTERM')
+      child.kill('SIGTERM')
     }
   }
 }
 
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
-engine.on('exit', (code) => {
-  stop()
-  process.exit(code ?? 0)
-})
+for (const child of children) {
+  child.on('exit', (code) => {
+    stop()
+    process.exit(code ?? 0)
+  })
+}

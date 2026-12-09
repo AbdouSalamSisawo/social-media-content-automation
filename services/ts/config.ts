@@ -16,7 +16,7 @@ const positiveInt = (fallback: number) =>
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_NAME: z.string().default('Social Media Content Studio'),
-  APP_URL: z.string().url().default('http://localhost:3001'),
+  APP_URL: z.string().url().default('http://127.0.0.1:3001'),
   DEFAULT_TIMEZONE: z.string().default('Asia/Kuala_Lumpur'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 

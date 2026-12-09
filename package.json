@@ -7,6 +7,9 @@
   "engines": {
     "node": ">=22.5.0"
   },
+  "workspaces": [
+    "apps/web"
+  ],
   "scripts": {
     "setup": "npm install && npm run setup:py && npm run setup:iii",
     "setup:py": "node scripts/setup-python.mjs",
@@ -19,11 +22,13 @@
     "db:test": "tsx scripts/test-db.ts",
     "auth:seed": "tsx scripts/seed-admin.ts",
     "auth:reset-password": "tsx scripts/reset-password.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspace @smca/web",
     "test:ts": "vitest run",
     "test:py": "node scripts/run-python-tests.mjs",
     "test": "npm run test:ts && npm run test:py",
-    "clean": "node scripts/clean.mjs"
+    "clean": "node scripts/clean.mjs",
+    "dev:web": "npm run dev --workspace @smca/web",
+    "build:web": "npm run build --workspace @smca/web"
   },
   "keywords": [
     "motia",

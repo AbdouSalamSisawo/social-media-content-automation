@@ -1,0 +1,84 @@
+// Shapes returned by the Motia API, as this app uses them.
+
+export type Role = 'owner' | 'admin' | 'editor' | 'viewer'
+
+export interface SessionUser {
+  userId: string
+  workspaceId: string
+  email: string
+  name: string
+  role: Role
+  timezone: string
+}
+
+export interface WorkflowRun {
+  id?: string
+  step_name: string
+  flow_name?: string
+  resource_type: string | null
+  resource_id: string | null
+  status: 'queued' | 'running' | 'completed' | 'failed'
+  progress_pct: number
+  message: string
+  error_message: string | null
+  created_at: string
+}
+
+export interface Readiness {
+  ai: { mode: string; openai: boolean; ollamaConfigured: boolean }
+  database: { configured: boolean }
+  ingestion: { firecrawl: boolean }
+  publishing: Record<string, boolean>
+  storage: { configured: boolean; provider: string }
+  tokenEncryption: boolean
+}
+
+export interface Overview {
+  user: SessionUser
+  counts: Record<string, number>
+  recentMaterials: Array<{
+    id: string
+    source_type: string
+    title: string
+    status: MaterialStatus
+    error_message: string | null
+    created_at: string
+  }>
+  recentRuns: WorkflowRun[]
+  readiness: Readiness
+}
+
+export type MaterialStatus = 'pending' | 'processing' | 'ready' | 'failed'
+
+export interface Draft {
+  id: string
+  platform: 'linkedin' | 'x' | 'facebook' | 'instagram'
+  title: string
+  body: string
+  thread: Array<{ text: string }>
+  approval_status: 'draft' | 'awaiting_approval' | 'approved' | 'rejected' | 'archived'
+  generation_status: 'generating' | 'generated' | 'failed'
+  generation_error: string | null
+  warnings: string[]
+  provider: string | null
+  model: string | null
+  typefully: { status: string; private_url?: string | null; error?: string; safe_to_retry?: boolean } | null
+  created_at: string
+}
+
+export interface MaterialProgress {
+  material: {
+    id: string
+    source_type: string
+    title: string
+    source_url: string | null
+    status: MaterialStatus
+    error_message: string | null
+    text_length: number
+    requested_platforms: string[] | null
+    created_at: string
+    updated_at: string
+  }
+  drafts: Draft[]
+  runs: WorkflowRun[]
+}

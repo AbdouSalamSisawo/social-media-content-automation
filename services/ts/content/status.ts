@@ -5,7 +5,8 @@ import type { Queryable } from '../db/client'
 export async function getMaterialProgress(db: Queryable, workspaceId: string, materialId: string) {
   const material = await db.get(
     `SELECT id, campaign_id, source_type, title, source_url, status, error_message,
-            length(coalesce(extracted_text, '')) AS text_length, created_at, updated_at
+            length(coalesce(extracted_text, '')) AS text_length,
+            metadata -> 'requestedPlatforms' AS requested_platforms, created_at, updated_at
        FROM materials WHERE workspace_id = $1 AND id = $2`,
     [workspaceId, materialId],
   )

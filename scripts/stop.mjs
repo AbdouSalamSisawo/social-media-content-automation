@@ -1,5 +1,5 @@
-// Stops a local dev stack that was not shut down cleanly: the iii engine and
-// any worker processes still holding the engine's ports.
+// Stops a local dev stack that was not shut down cleanly: the iii engine, any
+// worker processes still holding the engine's ports, and the web app.
 //
 // Usage: npm run stop
 
@@ -8,7 +8,7 @@ import dotenv from 'dotenv'
 
 dotenv.config()
 
-const ports = [process.env.MOTIA_PORT || '3111', process.env.STREAMS_PORT || '3112', '49134']
+const ports = [process.env.MOTIA_PORT || '3111', process.env.STREAMS_PORT || '3112', '49134', process.env.WEB_PORT || '3001']
 const isWin = process.platform === 'win32'
 
 function listenerPids() {
