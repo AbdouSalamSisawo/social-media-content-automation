@@ -192,8 +192,8 @@ Sections 1–9 were written on a different machine (`d:\social-media-content-aut
 | 2 | `POST /api/auth/login` returned the raw session token in the JSON body as well as the HttpOnly cookie. | **Fixed** (`126e711`) |
 | 3 | Typefully v2 endpoint and payload shape were invalid (see 10.2). | Open: rewrite in the publishing phase |
 | 4 | ADR-002 **rejects** SQLite, but `.env.example`, `services/ts/db/client.ts` and `services/py/db.py` all default to SQLite. Running two SQL dialects blocks `FOR UPDATE SKIP LOCKED`, which the publishing queue design in Section 5 depends on. | Open: decision needed (ADR-002 addendum) |
-| 5 | `contracts/events.schema.json` is described as the shared contract, but nothing validates against it. The Pydantic models and Zod schemas are maintained separately and can drift apart. `jsonschema` is installed but never used. | Open |
-| 6 | `config/index.js` is dead code that nothing imports. It duplicates `services/ts/config.ts` and `services/py/config.py`. | Open: remove |
+| 5 | `contracts/events.schema.json` is described as the shared contract, but nothing validates against it. The Pydantic models and Zod schemas are maintained separately and can drift apart. `jsonschema` is installed but never used. | Resolved: replaced by `contracts/topics.json`, which TS and Python tests both check against |
+| 6 | `config/index.js` is dead code that nothing imports. It duplicates `services/ts/config.ts` and `services/py/config.py`. | Resolved: removed |
 | 7 | `scripts/migrate.mjs` and `scripts/seed-admin.mjs` run `tsx -e` with top-level `await`, but `tsconfig.json` targets CommonJS. This is likely to fail; it has never been run. | Open: verify after install |
 | 8 | Password reset generates a token but cannot deliver it: there is no email provider and the token is only returned when `NODE_ENV=test`. Password recovery does not yet work for a real user. | Open: add a CLI reset command, with optional SMTP |
 | 9 | `checkRateLimit` keeps an in-memory map that is never pruned, and it is per-process, so separate Motia workers do not share limits. | Open: acceptable for single-user; revisit in hardening |
