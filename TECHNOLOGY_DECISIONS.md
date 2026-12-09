@@ -101,3 +101,24 @@
   2. **Motia 0.17.x (last of the 0.x line).** This keeps the reference repository's `emits`/`subscribes` model and Workbench. Risks: it is frozen and will receive no fixes, and a forced migration later would touch every step.
   3. **Stay on 0.4.0-beta.90.** Rejected: it is an early beta, about 100 releases behind even the 0.x line, and has known Windows Python issues.
 - **Decision rule if the spike fails:** if Motia 1.0 cannot run a Python step on Windows, fall back to option 2 and record the reason here. Motia stays the orchestration framework either way, as the charter requires.
+
+### ADR-009 Spike Results (2026-12-09): PASSED, with pinned versions
+
+- **Status:** Approved by the user (Motia 1.0 on iii). The spike passed, so the project proceeds on Motia 1.0.
+- **What ran:** a TS `http` step enqueued to a Python `queue` step, which enqueued to a TS `queue` step, on this Windows laptop (Node 26.15.0, Python 3.12.10). `POST /spike` → `{"upper":"HELLO FROM WINDOWS","pyVersion":"3.12.10"}`. An execution counter confirmed that each step ran **exactly once**. Lines appear twice in the iii log only because the engine echoes worker output through its OTel passthrough.
+- **Pinned versions that work together:**
+
+  | Component | Version | Note |
+  | --- | --- | --- |
+  | `motia` (npm) | `1.0.4-rc.1` | Pins `iii-sdk@0.9.0` exactly |
+  | `motia` (PyPI) | `1.0.4rc1` | Needs `iii-sdk==0.9.0` pinned explicitly; unpinned, it resolves to 0.27.x |
+  | iii engine | `0.9.0` | From the GitHub release `iii/v0.9.0`, SHA-256 checked against the release digest |
+
+- **Findings that shape the implementation:**
+  1. **The current iii (0.27.x) is not compatible.** It replaced the `modules::…` engine config with `worker-compose.yaml` and packaged workers, and rejects Motia's config (`missing field 'name'`). The iii install registry no longer serves 0.9.0, so `scripts/` must download the pinned GitHub release and check its digest.
+  2. **The Motia README is out of date even for its own release.** In `1.0.4-rc.1`, `logger`, `enqueue` and the state manager are **module-level imports from `motia`**, not handler-context fields, and HTTP handlers receive `{ request, response }`. Python works the same way.
+  3. **Python `enqueue` is synchronous** and raises if called on the SDK event-loop thread. Async handlers must call it through `asyncio.to_thread`. A helper in `services/py` will wrap this so steps never call it directly.
+  4. **Windows process handling:** `ExecModule` passes quoted `cmd /c "…"` strings literally, so workers start from `.cmd` launchers with absolute paths. When the engine stops, its `node`/`motia` grandchildren survive and keep its listening sockets (ports 3111 and 49134), so the dev scripts need an explicit stop and cleanup command.
+  5. **Security defaults to override:** the engine's worker port binds `0.0.0.0:49134`, and anonymous telemetry is on unless `III_TELEMETRY_ENABLED=false`. Bind to loopback locally and disable telemetry.
+  6. **Durability:** queues use `BuiltinQueueAdapter` and state uses a file-backed KV store. Neither is the system of record. Publishing state, idempotency keys and schedules live in PostgreSQL. Motia queues only carry work signals, and the cron dispatcher re-derives due work from the database, so a lost queue message delays a post but never loses or duplicates one.
+- **Accepted risk:** this combination has been frozen since March 2026, and iii has since moved to a different architecture. Steps stay thin adapters over `services/`, so a later move (to a newer Motia, or to iii workers directly) only touches `steps/`.
