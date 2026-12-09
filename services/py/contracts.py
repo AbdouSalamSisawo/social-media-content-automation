@@ -1,48 +1,43 @@
-"""Canonical Pydantic event contracts shared with TypeScript Motia steps."""
+"""Queue topic contracts shared with the TypeScript steps (services/ts/contracts.ts).
 
-from typing import Any, Literal, Optional
-from pydantic import BaseModel, Field, HttpUrl
+Messages carry IDs only: material text and drafts are read from PostgreSQL.
+contracts/topics.json lists the topics and required fields; tests in both
+languages check against it.
 
+iii queues are competing consumers: each message goes to ONE subscriber, so
+per-platform work uses one topic per platform.
+"""
 
-class ScrapeArticleInput(BaseModel):
-    requestId: str = Field(min_length=1)
-    url: HttpUrl
-    timestamp: int
-    workspaceId: Optional[str] = None
-    campaignId: Optional[str] = None
+from typing import Literal
 
+from pydantic import BaseModel, ConfigDict, Field
 
-class GenerateContentInput(BaseModel):
-    requestId: str = Field(min_length=1)
-    url: HttpUrl
-    title: str = Field(min_length=1)
-    content: str = Field(min_length=1)
-    timestamp: int
-    metadata: dict[str, Any] = Field(default_factory=dict)
-    workspaceId: Optional[str] = None
-    campaignId: Optional[str] = None
+TOPIC_MATERIAL_INGEST = "content.material.ingest"
+TOPIC_GENERATE = {"linkedin": "content.generate.linkedin", "x": "content.generate.x"}
+TOPIC_DRAFT_GENERATED = "content.draft.generated"
+
+Platform = Literal["linkedin", "x"]
 
 
-class ScheduleDraftInput(BaseModel):
-    requestId: str = Field(min_length=1)
-    url: HttpUrl
-    title: str
-    content: dict[str, Any]
-    generatedAt: str
-    originalUrl: str
-    provider: Optional[str] = None
-    model: Optional[str] = None
-    metadata: dict[str, Any] = Field(default_factory=dict)
+class _Message(BaseModel):
+    # Ignore fields added by a newer producer instead of failing the job.
+    model_config = ConfigDict(extra="ignore")
 
 
-class MaterialIngestEvent(BaseModel):
-    materialId: str = Field(min_length=1)
-    workspaceId: str = Field(min_length=1)
-    ownerUserId: str = Field(min_length=1)
-    campaignId: Optional[str] = None
-    sourceType: Literal["url", "text", "pdf", "youtube", "image", "video"]
-    sourceUrl: Optional[str] = None
-    rawText: Optional[str] = None
-    storageKey: Optional[str] = None
-    mimeType: Optional[str] = None
-    fileName: Optional[str] = None
+class MaterialJob(_Message):
+    workspaceId: str = Field(min_length=1, max_length=64)
+    userId: str = Field(min_length=1, max_length=64)
+    materialId: str = Field(min_length=1, max_length=64)
+    platforms: list[Platform] = Field(min_length=1)
+
+
+class GenerateJob(_Message):
+    workspaceId: str = Field(min_length=1, max_length=64)
+    userId: str = Field(min_length=1, max_length=64)
+    materialId: str = Field(min_length=1, max_length=64)
+    platform: Platform
+
+
+class DraftGenerated(_Message):
+    workspaceId: str = Field(min_length=1, max_length=64)
+    draftId: str = Field(min_length=1, max_length=64)

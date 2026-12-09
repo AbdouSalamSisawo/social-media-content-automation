@@ -1,0 +1,26 @@
+{
+  "$comment": "Queue topics shared by the TypeScript and Python steps. Messages carry IDs only; content lives in PostgreSQL. iii queues deliver each message to ONE subscriber, so per-platform work uses per-platform topics. Both languages test their schemas against this file.",
+  "topics": {
+    "content.material.ingest": {
+      "producer": "ts",
+      "consumers": ["py"],
+      "required": ["workspaceId", "userId", "materialId", "platforms"]
+    },
+    "content.generate.linkedin": {
+      "producer": "ts|py",
+      "consumers": ["py"],
+      "required": ["workspaceId", "userId", "materialId", "platform"]
+    },
+    "content.generate.x": {
+      "producer": "ts|py",
+      "consumers": ["py"],
+      "required": ["workspaceId", "userId", "materialId", "platform"]
+    },
+    "content.draft.generated": {
+      "producer": "py",
+      "consumers": ["ts"],
+      "required": ["workspaceId", "draftId"]
+    }
+  },
+  "platforms": ["linkedin", "x"]
+}

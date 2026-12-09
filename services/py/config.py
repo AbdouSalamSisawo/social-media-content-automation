@@ -1,6 +1,7 @@
 """Lazy-validated application configuration for Python Motia steps and services."""
 
 from dataclasses import dataclass
+from typing import Optional
 from pathlib import Path
 import os
 from dotenv import load_dotenv
@@ -30,10 +31,23 @@ class Settings:
     ollama_base_url: str
     ollama_model: str
     ollama_local_only: bool
+    # Optional OpenAI prices (USD per 1M tokens). When unset, costs are recorded as 'unknown'.
+    openai_input_usd_per_1m: Optional[float]
+    openai_output_usd_per_1m: Optional[float]
     firecrawl_api_key: str
     max_image_upload_bytes: int
     max_pdf_upload_bytes: int
     max_video_upload_bytes: int
+
+
+def _optional_float(name: str) -> Optional[float]:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return None
+    value = float(raw)
+    if value < 0:
+        raise ValueError(f"{name} must not be negative")
+    return value
 
 
 def get_settings() -> Settings:
@@ -57,6 +71,8 @@ def get_settings() -> Settings:
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
         ollama_model=os.getenv("OLLAMA_MODEL", "deepseek-r1:1.5b"),
         ollama_local_only=os.getenv("OLLAMA_LOCAL_ONLY", "false").lower() == "true",
+        openai_input_usd_per_1m=_optional_float("OPENAI_INPUT_USD_PER_1M"),
+        openai_output_usd_per_1m=_optional_float("OPENAI_OUTPUT_USD_PER_1M"),
         firecrawl_api_key=os.getenv("FIRECRAWL_API_KEY", ""),
         max_image_upload_bytes=int(os.getenv("MAX_IMAGE_UPLOAD_MB", "25")) * 1024 * 1024,
         max_pdf_upload_bytes=int(os.getenv("MAX_PDF_UPLOAD_MB", "25")) * 1024 * 1024,
