@@ -15,7 +15,7 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _rewrite_placeholders_for_psycopg(sql: string) -> str:
+def _rewrite_placeholders_for_psycopg(sql: str) -> str:
     in_single_quote = False
     out: list[str] = []
     prev = ""
