@@ -12,7 +12,7 @@ export type ApiResult<T> =
   | { ok: false; status: number; error: string; issues?: Array<{ path: (string | number)[]; message: string }> }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
   /** Defaults to the token in the session cookie. Pass null for unauthenticated calls. */
   token?: string | null

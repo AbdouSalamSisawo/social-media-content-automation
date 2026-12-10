@@ -6,6 +6,7 @@ import { cx } from './ui'
 
 const ITEMS = [
   { href: '/', label: 'Overview' },
+  { href: '/campaigns', label: 'Campaigns' },
   { href: '/create', label: 'Create' },
 ]
 

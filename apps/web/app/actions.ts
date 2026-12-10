@@ -5,6 +5,7 @@
 // the CSRF protection for the session cookie.
 
 import { cookies } from 'next/headers'
+import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { apiRequest } from '@/lib/api'
 import { SESSION_COOKIE, sessionCookieOptions } from '@/lib/session-cookie'
@@ -50,13 +51,21 @@ export async function logout(): Promise<void> {
 export async function generate(_prev: FormState, form: FormData): Promise<FormState> {
   const sourceType = text(form, 'sourceType')
   const platforms = form.getAll('platforms').map(String)
-  const values = { sourceType, url: text(form, 'url'), title: text(form, 'title'), text: text(form, 'text'), platforms }
+  const values = {
+    sourceType,
+    url: text(form, 'url'),
+    title: text(form, 'title'),
+    text: text(form, 'text'),
+    campaignId: text(form, 'campaignId'),
+    platforms,
+  }
   if (!platforms.length) return { fieldErrors: { platforms: 'Choose at least one platform.' }, values }
 
+  const campaignId = text(form, 'campaignId') || undefined
   const body =
     sourceType === 'url'
-      ? { sourceType, url: text(form, 'url'), platforms }
-      : { sourceType: 'text', title: text(form, 'title'), text: text(form, 'text'), platforms }
+      ? { sourceType, url: text(form, 'url'), platforms, campaignId }
+      : { sourceType: 'text', title: text(form, 'title'), text: text(form, 'text'), platforms, campaignId }
 
   const res = await apiRequest<{ materialId: string }>('/api/content/generate', { method: 'POST', body })
   if (res.status === 401) redirect('/login')
@@ -69,4 +78,83 @@ export async function generate(_prev: FormState, form: FormData): Promise<FormSt
     return { error: res.issues?.length ? 'Please check the highlighted fields.' : res.error, fieldErrors, values }
   }
   redirect(`/materials/${encodeURIComponent(res.data.materialId)}`)
+}
+
+// --- Campaigns ---
+
+const CAMPAIGN_ID = /^cmp_[0-9a-f]{20}$/
+
+function campaignFields(form: FormData) {
+  return {
+    title: text(form, 'title'),
+    description: text(form, 'description'),
+    category: text(form, 'category') || 'general',
+    // One objective per line.
+    objectives: text(form, 'objectives')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean),
+    targetPlatforms: form.getAll('targetPlatforms').map(String),
+    status: text(form, 'status') || 'draft',
+    startDate: text(form, 'startDate') || null,
+    endDate: text(form, 'endDate') || null,
+  }
+}
+
+function formValues(form: FormData): FormState['values'] {
+  return {
+    title: text(form, 'title'),
+    description: text(form, 'description'),
+    category: text(form, 'category'),
+    objectives: text(form, 'objectives'),
+    targetPlatforms: form.getAll('targetPlatforms').map(String),
+    status: text(form, 'status'),
+    startDate: text(form, 'startDate'),
+    endDate: text(form, 'endDate'),
+  }
+}
+
+function fieldErrorsFrom(issues: Array<{ path: (string | number)[]; message: string }> | undefined) {
+  const fieldErrors: Record<string, string> = {}
+  for (const issue of issues ?? []) {
+    const field = String(issue.path[0] ?? '')
+    if (field && !fieldErrors[field]) fieldErrors[field] = issue.message
+  }
+  return fieldErrors
+}
+
+export async function createCampaign(_prev: FormState, form: FormData): Promise<FormState> {
+  const res = await apiRequest<{ campaign: { id: string } }>('/api/campaigns', { method: 'POST', body: campaignFields(form) })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) {
+    return { error: res.issues?.length ? 'Please check the highlighted fields.' : res.error, fieldErrors: fieldErrorsFrom(res.issues), values: formValues(form) }
+  }
+  redirect(`/campaigns/${res.data.campaign.id}`)
+}
+
+export async function updateCampaign(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  if (!CAMPAIGN_ID.test(id)) return { error: 'Campaign not found.' }
+  const res = await apiRequest(`/api/campaigns/${id}`, { method: 'PATCH', body: campaignFields(form) })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) {
+    return { error: res.issues?.length ? 'Please check the highlighted fields.' : res.error, fieldErrors: fieldErrorsFrom(res.issues), values: formValues(form) }
+  }
+  redirect(`/campaigns/${id}`)
+}
+
+const STATUSES = new Set(['draft', 'active', 'completed', 'archived'])
+
+export async function setCampaignStatus(id: string, status: string): Promise<void> {
+  if (!CAMPAIGN_ID.test(id) || !STATUSES.has(status)) return
+  const res = await apiRequest(`/api/campaigns/${id}`, { method: 'PATCH', body: { status } })
+  if (res.status === 401) redirect('/login')
+  revalidatePath(`/campaigns/${id}`)
+}
+
+export async function deleteCampaign(id: string): Promise<void> {
+  if (!CAMPAIGN_ID.test(id)) return
+  const res = await apiRequest(`/api/campaigns/${id}`, { method: 'DELETE', body: {} })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) redirect(`/campaigns/${id}?error=${encodeURIComponent(res.error)}`)
+  redirect('/campaigns')
 }

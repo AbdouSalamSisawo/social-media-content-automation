@@ -82,3 +82,52 @@ export interface MaterialProgress {
   drafts: Draft[]
   runs: WorkflowRun[]
 }
+
+export type CampaignStatus = 'draft' | 'active' | 'completed' | 'archived'
+export type CampaignPlatform = 'linkedin' | 'x' | 'facebook' | 'instagram'
+
+export interface Campaign {
+  id: string
+  title: string
+  description: string
+  category: string
+  objectives: string[]
+  target_platforms: CampaignPlatform[]
+  status: CampaignStatus
+  /** Calendar day, YYYY-MM-DD. */
+  start_date: string | null
+  end_date: string | null
+  material_count: number
+  draft_count: number
+  awaiting_approval_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface CampaignList {
+  campaigns: Campaign[]
+  categories: string[]
+}
+
+export interface CampaignDetail {
+  campaign: Campaign
+  materials: Array<{
+    id: string
+    source_type: string
+    title: string
+    source_url: string | null
+    status: MaterialStatus
+    error_message: string | null
+    created_at: string
+  }>
+  drafts: Array<{
+    id: string
+    material_id: string | null
+    platform: Draft['platform']
+    title: string
+    preview: string
+    approval_status: Draft['approval_status']
+    generation_status: Draft['generation_status']
+    updated_at: string
+  }>
+}

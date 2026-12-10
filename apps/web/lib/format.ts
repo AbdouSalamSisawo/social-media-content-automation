@@ -17,6 +17,35 @@ export function relativeTime(value: string, now = Date.now()) {
   return rtf.format(Math.round(seconds / 86_400), 'day')
 }
 
+const SOURCE_TYPES: Record<string, string> = {
+  url: 'Link',
+  text: 'Pasted text',
+  pdf: 'PDF',
+  youtube: 'YouTube',
+  image: 'Image',
+  video: 'Video',
+}
+export const sourceTypeName = (type: string) => SOURCE_TYPES[type] ?? type
+
+/** A YYYY-MM-DD calendar day, shown without any time-zone shift. */
+export function formatDay(day: string) {
+  return new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
+}
+
+export function dateRange(start: string | null, end: string | null) {
+  if (start && end) return `${formatDay(start)} – ${formatDay(end)}`
+  if (start) return `From ${formatDay(start)}`
+  if (end) return `Until ${formatDay(end)}`
+  return 'No dates set'
+}
+
+export const campaignStatus: Record<string, { label: string; tone: Tone }> = {
+  draft: { label: 'Planning', tone: 'neutral' },
+  active: { label: 'Active', tone: 'success' },
+  completed: { label: 'Completed', tone: 'info' },
+  archived: { label: 'Archived', tone: 'neutral' },
+}
+
 export const materialStatus: Record<string, { label: string; tone: Tone }> = {
   pending: { label: 'Queued', tone: 'neutral' },
   processing: { label: 'Importing', tone: 'info' },

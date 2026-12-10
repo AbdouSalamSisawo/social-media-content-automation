@@ -1,7 +1,7 @@
 // Studio design system primitives. Server-safe: no client hooks here.
 
 import type { Tone } from '@/lib/tone'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ')
 
@@ -131,6 +131,17 @@ export function Textarea({ invalid, className, ...props }: TextareaHTMLAttribute
       aria-invalid={invalid || undefined}
       aria-describedby={invalid && props.id ? `${props.id}-error` : undefined}
       className={cx(fieldBase, 'min-h-48 leading-relaxed', invalid ? 'border-danger' : 'border-line-strong', className)}
+      {...props}
+    />
+  )
+}
+
+export function Select({ invalid, className, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
+  return (
+    <select
+      aria-invalid={invalid || undefined}
+      aria-describedby={invalid && props.id ? `${props.id}-error` : undefined}
+      className={cx(fieldBase, 'pr-8', invalid ? 'border-danger' : 'border-line-strong', className)}
       {...props}
     />
   )

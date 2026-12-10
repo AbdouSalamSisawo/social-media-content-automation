@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { generate, type FormState } from '../../actions'
-import { Alert, Button, Card, Field, Input, Textarea, cx } from '@/components/ui'
+import { Alert, Button, Card, Field, Input, Select, Textarea, cx } from '@/components/ui'
 
 type Source = 'url' | 'text'
 
@@ -15,10 +15,14 @@ export function CreateForm({
   linkImportAvailable,
   aiAvailable,
   aiLocalOnly,
+  campaigns,
+  defaultCampaignId,
 }: {
   linkImportAvailable: boolean
   aiAvailable: boolean
   aiLocalOnly: boolean
+  campaigns: Array<{ id: string; title: string }>
+  defaultCampaignId?: string
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(generate, {})
   const [source, setSource] = useState<Source>(linkImportAvailable ? 'url' : 'text')
@@ -92,6 +96,21 @@ export function CreateForm({
           )}
         </div>
       </Card>
+
+      {campaigns.length > 0 && (
+        <Card className="p-5">
+          <Field label="Campaign" htmlFor="campaignId" error={errors.campaignId} hint="Optional. The source and its drafts are filed under this campaign.">
+            <Select id="campaignId" name="campaignId" defaultValue={value('campaignId') || defaultCampaignId || ''} className="sm:max-w-sm">
+              <option value="">No campaign</option>
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </Card>
+      )}
 
       <Card className="p-5">
         <fieldset aria-describedby={errors.platforms ? 'platforms-error' : undefined}>
