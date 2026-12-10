@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react'
 import { generate, type FormState } from '../../actions'
 import { Alert, Button, Card, Field, Input, Select, Textarea, cx } from '@/components/ui'
 
-type Source = 'url' | 'text' | 'pdf'
+type Source = 'url' | 'text' | 'pdf' | 'youtube'
 
 const PLATFORMS = [
   { value: 'linkedin', label: 'LinkedIn', hint: 'One post' },
@@ -29,7 +29,7 @@ export function CreateForm({
   const [state, action, pending] = useActionState<FormState, FormData>(generate, {})
   const [source, setSource] = useState<Source>(() => {
     const sent = state.values?.sourceType
-    return sent === 'url' || sent === 'text' || sent === 'pdf' ? sent : linkImportAvailable ? 'url' : 'text'
+    return sent === 'url' || sent === 'text' || sent === 'pdf' || sent === 'youtube' ? sent : linkImportAvailable ? 'url' : 'text'
   })
   const errors = state.fieldErrors ?? {}
   const value = (name: string) => {
@@ -54,12 +54,13 @@ export function CreateForm({
         <fieldset>
           <legend className="text-sm font-semibold text-ink">Source</legend>
           <input type="hidden" name="sourceType" value={source} />
-          <div role="radiogroup" aria-label="Source type" className="mt-3 grid grid-cols-3 gap-2 sm:max-w-md">
+          <div role="radiogroup" aria-label="Source type" className="mt-3 grid grid-cols-2 gap-2 sm:max-w-lg sm:grid-cols-4">
             {(
               [
                 { value: 'url', label: 'Link', disabled: !linkImportAvailable },
                 { value: 'text', label: 'Paste text', disabled: false },
                 { value: 'pdf', label: 'PDF', disabled: false },
+                { value: 'youtube', label: 'YouTube', disabled: false },
               ] as const
             ).map((option) => (
               <button
@@ -109,8 +110,27 @@ export function CreateForm({
                 <Input id="title" name="title" maxLength={200} invalid={Boolean(errors.title)} defaultValue={value('title')} />
               </Field>
             </>
+          ) : source === 'youtube' ? (
+            <Field
+              key="youtube"
+              label="YouTube video link"
+              htmlFor="url"
+              error={errors.url}
+              hint="The video's captions are used as the source. Videos without captions cannot be used yet."
+            >
+              <Input
+                id="url"
+                name="url"
+                type="url"
+                inputMode="url"
+                placeholder="https://www.youtube.com/watch?v=…"
+                required
+                invalid={Boolean(errors.url)}
+                defaultValue={value('url')}
+              />
+            </Field>
           ) : source === 'url' ? (
-            <Field label="Article or page link" htmlFor="url" error={errors.url} hint="The page text is imported, then used as the only source of facts.">
+            <Field key="link" label="Article or page link" htmlFor="url" error={errors.url} hint="The page text is imported, then used as the only source of facts.">
               <Input id="url" name="url" type="url" inputMode="url" placeholder="https://…" required invalid={Boolean(errors.url)} />
             </Field>
           ) : (

@@ -1,4 +1,4 @@
-"""Imports a material (web page or PDF) as text, then queues draft generation."""
+"""Imports a material (web page, PDF or YouTube video) as text, then queues draft generation."""
 
 from typing import Any
 
@@ -10,7 +10,7 @@ from services.py.queue import enqueue_async
 
 config = {
     "name": "ImportMaterial",
-    "description": "Extracts the text of a web page (Firecrawl) or an uploaded PDF (pypdf) and stores it on the material",
+    "description": "Extracts the text of a web page (Firecrawl), an uploaded PDF (pypdf) or a YouTube transcript and stores it on the material",
     "flows": ["content-generation"],
     "triggers": [queue(TOPIC_MATERIAL_INGEST, input=MaterialJob)],
     "enqueues": list(TOPIC_GENERATE.values()),

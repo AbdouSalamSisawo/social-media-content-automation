@@ -39,6 +39,36 @@ const common = {
   platforms: z.array(PlatformSchema).min(1).max(2).default(['linkedin', 'x']),
 }
 
+const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'])
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
+
+/**
+ * The 11-character video id from any common YouTube link (watch, youtu.be,
+ * shorts, live, embed), or null for anything else, including playlists and
+ * channels.
+ */
+export function parseYouTubeVideoId(value: string): string | null {
+  let url: URL
+  try {
+    url = new URL(value.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+  const host = url.hostname.toLowerCase()
+  let id: string | null | undefined
+  if (host === 'youtu.be') {
+    id = url.pathname.split('/')[1]
+  } else if (YOUTUBE_HOSTS.has(host)) {
+    const [, first, second] = url.pathname.split('/')
+    if (first === 'watch') id = url.searchParams.get('v')
+    else if (first === 'shorts' || first === 'live' || first === 'embed' || first === 'v') id = second
+  }
+  return id && VIDEO_ID.test(id) ? id : null
+}
+
+export const youTubeWatchUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`
+
 // Base64 of the largest PDF we could accept (the size limit itself is checked
 // on the decoded bytes, against MAX_PDF_UPLOAD_MB).
 const MAX_BASE64_LENGTH = Math.ceil((200 * 1024 * 1024) / 3) * 4
@@ -49,6 +79,11 @@ export const GenerateRequestSchema = z.discriminatedUnion('sourceType', [
     sourceType: z.literal('text'),
     title: z.string().trim().min(1).max(200),
     text: z.string().trim().min(MIN_TEXT_LENGTH).max(MAX_TEXT_LENGTH),
+    ...common,
+  }),
+  z.object({
+    sourceType: z.literal('youtube'),
+    url: z.string().trim().max(2048).refine((v) => parseYouTubeVideoId(v) !== null, 'Enter a link to a single YouTube video'),
     ...common,
   }),
   z.object({
@@ -151,6 +186,14 @@ export async function startGeneration(
     let created
     if (input.sourceType === 'url') {
       created = await repo.create({ ...base, sourceType: 'url', sourceUrl: input.url, metadata: { requestedPlatforms: platforms } })
+    } else if (input.sourceType === 'youtube') {
+      const videoId = parseYouTubeVideoId(input.url)!
+      created = await repo.create({
+        ...base,
+        sourceType: 'youtube',
+        sourceUrl: youTubeWatchUrl(videoId),
+        metadata: { requestedPlatforms: platforms, youtube: { videoId } },
+      })
     } else if (input.sourceType === 'text') {
       created = await repo.create({ ...base, sourceType: 'text', title: input.title, rawText: input.text, metadata: { requestedPlatforms: platforms } })
     } else {

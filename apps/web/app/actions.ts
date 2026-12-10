@@ -63,7 +63,7 @@ export async function generate(_prev: FormState, form: FormData): Promise<FormSt
 
   const campaignId = text(form, 'campaignId') || undefined
   let body: Record<string, unknown>
-  if (sourceType === 'url') {
+  if (sourceType === 'url' || sourceType === 'youtube') {
     body = { sourceType, url: text(form, 'url'), platforms, campaignId }
   } else if (sourceType === 'pdf') {
     const file = form.get('file')

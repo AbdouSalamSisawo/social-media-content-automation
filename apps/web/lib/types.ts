@@ -79,6 +79,7 @@ export interface MaterialProgress {
     file_name: string | null
     page_count: number | null
     truncated: boolean | null
+    captions_auto_generated: boolean | null
     created_at: string
     updated_at: string
   }

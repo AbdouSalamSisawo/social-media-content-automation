@@ -69,6 +69,14 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
         </p>
       )}
 
+      {material.captions_auto_generated && material.status === 'ready' && (
+        <div className="mb-6">
+          <Alert tone="info" title="Auto-generated captions">
+            This video&apos;s transcript was created automatically by YouTube and can mishear names and numbers. Check the drafts against the video.
+          </Alert>
+        </div>
+      )}
+
       {material.status === 'failed' && (
         <div className="mb-6">
           <Alert title="The source could not be imported">

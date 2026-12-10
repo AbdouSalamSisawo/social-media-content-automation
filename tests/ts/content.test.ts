@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { SessionContext } from '../../services/ts/auth/service'
 import { TOPICS } from '../../services/ts/contracts'
-import { startGeneration, titleFromFileName } from '../../services/ts/content/ingest'
+import { parseYouTubeVideoId, startGeneration, titleFromFileName } from '../../services/ts/content/ingest'
 import { getMaterialProgress } from '../../services/ts/content/status'
 import { syncDraftToTypefully } from '../../services/ts/content/typefully-sync'
 import { CampaignRepository, createId } from '../../services/ts/db/repositories'
@@ -247,6 +247,64 @@ it('titleFromFileName strips folders, extensions and underscores', () => {
   expect(titleFromFileName('C:\\fakepath\\annual_report_2026.pdf')).toBe('annual report 2026')
   expect(titleFromFileName('/home/u/notes.PDF')).toBe('notes')
   expect(titleFromFileName('.pdf')).toBe('Untitled PDF')
+})
+
+describe('YouTube sources', () => {
+  it('finds the video id in every common link form, and nothing else', () => {
+    const id = 'dQw4w9WgXcQ'
+    for (const link of [
+      `https://www.youtube.com/watch?v=${id}`,
+      `https://youtube.com/watch?feature=share&v=${id}&t=42`,
+      `https://m.youtube.com/watch?v=${id}`,
+      `https://youtu.be/${id}?si=abc`,
+      `https://www.youtube.com/shorts/${id}`,
+      `https://www.youtube.com/live/${id}`,
+      `https://www.youtube-nocookie.com/embed/${id}`,
+      `  http://www.youtube.com/watch?v=${id}  `,
+    ]) {
+      expect(parseYouTubeVideoId(link), link).toBe(id)
+    }
+    for (const link of [
+      'https://www.youtube.com/playlist?list=PL123',
+      'https://www.youtube.com/@acme',
+      `https://www.youtube.com/watch?v=${id}x`,
+      `https://evil.example/watch?v=${id}`,
+      `https://youtube.com.evil.example/watch?v=${id}`,
+      `javascript:alert('${id}')`,
+      'not a link',
+    ]) {
+      expect(parseYouTubeVideoId(link), link).toBeNull()
+    }
+  })
+
+  it('stores a canonical link and queues the video for import, without needing Firecrawl', async () => {
+    const s = await session()
+    const d = deps({ firecrawlConfigured: false })
+    const res = await startGeneration(db, s, { sourceType: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ?t=10', platforms: ['x'] }, d)
+    expect(res.status).toBe(202)
+    const { materialId } = res.body as { materialId: string }
+    expect(d.enqueue).toHaveBeenCalledWith({
+      topic: TOPICS.materialIngest,
+      data: { workspaceId: s.workspaceId, userId: s.userId, materialId, platforms: ['x'] },
+    })
+    const material = await db.get('SELECT source_type, source_url, status, metadata FROM materials WHERE id = $1', [materialId])
+    expect(material).toMatchObject({
+      source_type: 'youtube',
+      source_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      status: 'pending',
+      metadata: { youtube: { videoId: 'dQw4w9WgXcQ' } },
+    })
+  })
+
+  it('rejects links that are not a single video', async () => {
+    const s = await session()
+    const res = await startGeneration(db, s, { sourceType: 'youtube', url: 'https://www.youtube.com/playlist?list=PL1' }, deps())
+    expect(res.status).toBe(400)
+    expect((res.body as { issues: Array<{ path: string[]; message: string }> }).issues[0]).toMatchObject({
+      path: ['url'],
+      message: 'Enter a link to a single YouTube video',
+    })
+  })
 })
 
 describe('getMaterialProgress', () => {

@@ -21,7 +21,7 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader
         title="Create drafts"
-        description="Start from a link, your own text or a PDF. Drafts are written only from what the source says, and nothing is posted until you approve it."
+        description="Start from a link, your own text, a PDF or a YouTube video. Drafts are written only from what the source says, and nothing is posted until you approve it."
       />
       <CreateForm
         linkImportAvailable={Boolean(readiness?.ingestion.firecrawl)}
