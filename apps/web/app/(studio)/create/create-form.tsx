@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react'
 import { generate, type FormState } from '../../actions'
 import { Alert, Button, Card, Field, Input, Select, Textarea, cx } from '@/components/ui'
 
-type Source = 'url' | 'text'
+type Source = 'url' | 'text' | 'pdf'
 
 const PLATFORMS = [
   { value: 'linkedin', label: 'LinkedIn', hint: 'One post' },
@@ -17,15 +17,20 @@ export function CreateForm({
   aiLocalOnly,
   campaigns,
   defaultCampaignId,
+  maxPdfMb,
 }: {
   linkImportAvailable: boolean
   aiAvailable: boolean
   aiLocalOnly: boolean
   campaigns: Array<{ id: string; title: string }>
   defaultCampaignId?: string
+  maxPdfMb: number
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(generate, {})
-  const [source, setSource] = useState<Source>(linkImportAvailable ? 'url' : 'text')
+  const [source, setSource] = useState<Source>(() => {
+    const sent = state.values?.sourceType
+    return sent === 'url' || sent === 'text' || sent === 'pdf' ? sent : linkImportAvailable ? 'url' : 'text'
+  })
   const errors = state.fieldErrors ?? {}
   const value = (name: string) => {
     const v = state.values?.[name]
@@ -49,11 +54,12 @@ export function CreateForm({
         <fieldset>
           <legend className="text-sm font-semibold text-ink">Source</legend>
           <input type="hidden" name="sourceType" value={source} />
-          <div role="radiogroup" aria-label="Source type" className="mt-3 grid grid-cols-2 gap-2 sm:max-w-sm">
+          <div role="radiogroup" aria-label="Source type" className="mt-3 grid grid-cols-3 gap-2 sm:max-w-md">
             {(
               [
                 { value: 'url', label: 'Link', disabled: !linkImportAvailable },
                 { value: 'text', label: 'Paste text', disabled: false },
+                { value: 'pdf', label: 'PDF', disabled: false },
               ] as const
             ).map((option) => (
               <button
@@ -80,7 +86,30 @@ export function CreateForm({
         </fieldset>
 
         <div className="mt-5 space-y-4">
-          {source === 'url' ? (
+          {source === 'pdf' ? (
+            <>
+              <Field
+                label="PDF file"
+                htmlFor="file"
+                error={errors.file}
+                hint={`Up to ${maxPdfMb} MB. The PDF needs selectable text: scanned pages cannot be read yet.`}
+              >
+                <input
+                  id="file"
+                  name="file"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  required
+                  aria-invalid={Boolean(errors.file) || undefined}
+                  aria-describedby={errors.file ? 'file-error' : undefined}
+                  className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-line-strong file:bg-surface file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink hover:file:bg-sunken"
+                />
+              </Field>
+              <Field label="Title" htmlFor="title" error={errors.title} hint="Optional. Defaults to the file name.">
+                <Input id="title" name="title" maxLength={200} invalid={Boolean(errors.title)} defaultValue={value('title')} />
+              </Field>
+            </>
+          ) : source === 'url' ? (
             <Field label="Article or page link" htmlFor="url" error={errors.url} hint="The page text is imported, then used as the only source of facts.">
               <Input id="url" name="url" type="url" inputMode="url" placeholder="https://…" required invalid={Boolean(errors.url)} />
             </Field>
@@ -139,7 +168,7 @@ export function CreateForm({
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending || !aiAvailable}>
-          {pending ? 'Starting…' : 'Create drafts'}
+          {pending ? (source === 'pdf' ? 'Uploading…' : 'Starting…') : 'Create drafts'}
         </Button>
         <p className="text-sm text-muted">Drafts wait for your approval. Nothing is posted automatically.</p>
       </div>

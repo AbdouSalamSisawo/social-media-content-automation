@@ -1,16 +1,16 @@
-"""Imports a URL material with Firecrawl, then queues draft generation."""
+"""Imports a material (web page or PDF) as text, then queues draft generation."""
 
 from typing import Any
 
 from motia import FlowContext, logger, queue
 
 from services.py.contracts import TOPIC_GENERATE, TOPIC_MATERIAL_INGEST, GenerateJob, MaterialJob
-from services.py.ingest import import_url_material
+from services.py.ingest import import_material
 from services.py.queue import enqueue_async
 
 config = {
-    "name": "ImportUrlMaterial",
-    "description": "Scrapes a URL material with Firecrawl and stores its text",
+    "name": "ImportMaterial",
+    "description": "Extracts the text of a web page (Firecrawl) or an uploaded PDF (pypdf) and stores it on the material",
     "flows": ["content-generation"],
     "triggers": [queue(TOPIC_MATERIAL_INGEST, input=MaterialJob)],
     "enqueues": list(TOPIC_GENERATE.values()),
@@ -18,8 +18,8 @@ config = {
 
 
 async def handler(job: MaterialJob, ctx: FlowContext[Any]) -> None:
-    ready = await import_url_material(job, ctx.trace_id)
-    logger.info("URL import finished", {"materialId": job.materialId, "ready": ready})
+    ready = await import_material(job, ctx.trace_id)
+    logger.info("Material import finished", {"materialId": job.materialId, "ready": ready})
     if not ready:
         return
     # One message per platform: iii delivers each message to a single subscriber.

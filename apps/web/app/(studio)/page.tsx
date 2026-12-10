@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader, type Tone } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
-import { materialStatus, relativeTime, runStatus, stepLabel } from '@/lib/format'
+import { materialStatus, relativeTime, runStatus, sourceTypeName, stepLabel } from '@/lib/format'
 import type { Overview, Readiness } from '@/lib/types'
 
 export const metadata: Metadata = { title: 'Overview' }
@@ -75,7 +75,7 @@ export default async function OverviewPage() {
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-ink">{m.title || 'Untitled'}</p>
                           <p className="truncate text-xs text-muted">
-                            {m.source_type === 'url' ? 'Link' : 'Pasted text'} · {relativeTime(m.created_at)}
+                            {sourceTypeName(m.source_type)} · {relativeTime(m.created_at)}
                             {m.error_message ? ` · ${m.error_message}` : ''}
                           </p>
                         </div>

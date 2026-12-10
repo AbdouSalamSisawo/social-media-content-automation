@@ -62,12 +62,32 @@ export async function generate(_prev: FormState, form: FormData): Promise<FormSt
   if (!platforms.length) return { fieldErrors: { platforms: 'Choose at least one platform.' }, values }
 
   const campaignId = text(form, 'campaignId') || undefined
-  const body =
-    sourceType === 'url'
-      ? { sourceType, url: text(form, 'url'), platforms, campaignId }
-      : { sourceType: 'text', title: text(form, 'title'), text: text(form, 'text'), platforms, campaignId }
+  let body: Record<string, unknown>
+  if (sourceType === 'url') {
+    body = { sourceType, url: text(form, 'url'), platforms, campaignId }
+  } else if (sourceType === 'pdf') {
+    const file = form.get('file')
+    if (!(file instanceof File) || file.size === 0) return { fieldErrors: { file: 'Choose a PDF file.' }, values }
+    const maxMb = Number.parseInt(process.env.MAX_PDF_UPLOAD_MB ?? '', 10) || 25
+    if (file.size > maxMb * 1024 * 1024) return { fieldErrors: { file: `The file is larger than the ${maxMb} MB limit.` }, values }
+    body = {
+      sourceType: 'pdf',
+      title: text(form, 'title') || undefined,
+      fileName: file.name || 'upload.pdf',
+      // The API checks the real type from the bytes; the browser's type is not trusted.
+      contentBase64: Buffer.from(await file.arrayBuffer()).toString('base64'),
+      platforms,
+      campaignId,
+    }
+  } else {
+    body = { sourceType: 'text', title: text(form, 'title'), text: text(form, 'text'), platforms, campaignId }
+  }
 
-  const res = await apiRequest<{ materialId: string }>('/api/content/generate', { method: 'POST', body })
+  const res = await apiRequest<{ materialId: string }>('/api/content/generate', {
+    method: 'POST',
+    body,
+    timeoutMs: sourceType === 'pdf' ? 120_000 : undefined,
+  })
   if (res.status === 401) redirect('/login')
   if (!res.ok) {
     const fieldErrors: Record<string, string> = {}

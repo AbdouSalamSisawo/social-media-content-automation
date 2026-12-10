@@ -16,6 +16,8 @@ interface RequestOptions {
   body?: unknown
   /** Defaults to the token in the session cookie. Pass null for unauthenticated calls. */
   token?: string | null
+  /** Defaults to 15 s. Uploads need longer. */
+  timeoutMs?: number
 }
 
 export async function sessionTokenFromCookie(): Promise<string | null> {
@@ -35,7 +37,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: 'no-store',
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
     })
   } catch {
     return { ok: false, status: 503, error: 'The studio API is not reachable. Is `npm run dev` running?' }

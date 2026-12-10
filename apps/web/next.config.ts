@@ -7,9 +7,19 @@ import type { NextConfig } from 'next'
 const rootEnv = path.resolve(process.cwd(), '..', '..', '.env')
 if (fs.existsSync(rootEnv)) process.loadEnvFile(rootEnv)
 
+// PDFs reach the API through a Server Action, so the action body limit (and the
+// proxy's buffering limit) must fit the largest allowed upload, plus room for
+// multipart overhead. The API checks the real limit again on the decoded file.
+const maxPdfMb = Number.parseInt(process.env.MAX_PDF_UPLOAD_MB ?? '', 10) || 25
+const uploadBodyLimit = `${maxPdfMb + 1}mb` as const
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    serverActions: { bodySizeLimit: uploadBodyLimit },
+    proxyClientMaxBodySize: uploadBodyLimit,
+  },
   async headers() {
     return [
       {

@@ -6,7 +6,11 @@ export async function getMaterialProgress(db: Queryable, workspaceId: string, ma
   const material = await db.get(
     `SELECT id, campaign_id, source_type, title, source_url, status, error_message,
             length(coalesce(extracted_text, '')) AS text_length,
-            metadata -> 'requestedPlatforms' AS requested_platforms, created_at, updated_at
+            metadata -> 'requestedPlatforms' AS requested_platforms,
+            metadata -> 'file' -> 'fileName' AS file_name,
+            (metadata -> 'pdf' ->> 'pageCount')::int AS page_count,
+            (metadata ->> 'truncated')::boolean AS truncated,
+            created_at, updated_at
        FROM materials WHERE workspace_id = $1 AND id = $2`,
     [workspaceId, materialId],
   )

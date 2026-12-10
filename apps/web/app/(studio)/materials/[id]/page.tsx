@@ -12,6 +12,13 @@ export const metadata: Metadata = { title: 'Material' }
 
 const X_LIMIT = 280
 
+const SOURCE_LABEL: Record<string, string> = {
+  url: 'Imported from a link',
+  text: 'Pasted text',
+  pdf: 'Uploaded PDF',
+  youtube: 'YouTube video',
+}
+
 export default async function MaterialPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await requireSession()
@@ -44,8 +51,10 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Badge tone={status.tone}>{status.label}</Badge>
-            <span>{material.source_type === 'url' ? 'Imported from a link' : 'Pasted text'}</span>
-            {material.text_length > 0 && <span>{material.text_length.toLocaleString('en')} characters</span>}
+            <span>{SOURCE_LABEL[material.source_type] ?? material.source_type}</span>
+            {material.file_name && <span className="max-w-64 truncate">{material.file_name}</span>}
+            {material.page_count != null && <span>{material.page_count.toLocaleString('en')} {material.page_count === 1 ? 'page' : 'pages'}</span>}
+            {material.text_length > 0 && <span>{material.text_length.toLocaleString('en')} characters{material.truncated ? ' (shortened)' : ''}</span>}
             <span>Added {formatDateTime(material.created_at, user.timezone)}</span>
           </span>
         }
@@ -67,7 +76,7 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
             <Link href="/create" className="underline">
               Try again
             </Link>{' '}
-            or paste the text instead.
+            {material.source_type === 'url' ? 'or paste the text instead.' : 'or use another source.'}
           </Alert>
         </div>
       )}

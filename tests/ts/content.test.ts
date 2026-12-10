@@ -1,11 +1,12 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { SessionContext } from '../../services/ts/auth/service'
 import { TOPICS } from '../../services/ts/contracts'
-import { startGeneration } from '../../services/ts/content/ingest'
+import { startGeneration, titleFromFileName } from '../../services/ts/content/ingest'
 import { getMaterialProgress } from '../../services/ts/content/status'
 import { syncDraftToTypefully } from '../../services/ts/content/typefully-sync'
 import { CampaignRepository, createId } from '../../services/ts/db/repositories'
 import { TypefullyClient } from '../../services/ts/integrations/typefully'
+import type { MediaStorageProvider } from '../../services/ts/storage/provider'
 import { createOwner, testDb } from './helpers'
 
 const db = testDb()
@@ -120,6 +121,132 @@ describe('startGeneration', () => {
     )
     expect(row).toMatchObject({ status: 'failed', error_message: expect.stringContaining('Could not queue') })
   })
+})
+
+/** In-memory storage that records what was written and deleted. */
+function memoryStorage(): MediaStorageProvider & { objects: Map<string, Buffer>; deleted: string[] } {
+  const objects = new Map<string, Buffer>()
+  const deleted: string[] = []
+  return {
+    providerName: 'local',
+    objects,
+    deleted,
+    async putObject(key, data) {
+      if (objects.has(key)) throw new Error('exists')
+      objects.set(key, data)
+    },
+    async getObject(key) {
+      const data = objects.get(key)
+      if (!data) throw new Error('missing')
+      return data
+    },
+    async deleteObject(key) {
+      deleted.push(key)
+      objects.delete(key)
+    },
+    async getAccessibleUrl() {
+      return null
+    },
+  }
+}
+
+const PDF_BYTES = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n', 'latin1')
+const pdfBody = (extra: Record<string, unknown> = {}) => ({
+  sourceType: 'pdf',
+  fileName: 'C:\\fakepath\\Q4_board-notes.pdf',
+  contentBase64: PDF_BYTES.toString('base64'),
+  platforms: ['linkedin'],
+  ...extra,
+})
+
+describe('startGeneration with a PDF', () => {
+  it('stores the original, records it as a media asset, and queues the material for import', async () => {
+    const s = await session()
+    const storage = memoryStorage()
+    const d = deps({ storage })
+    const res = await startGeneration(db, s, pdfBody(), d)
+
+    expect(res.status).toBe(202)
+    const { materialId } = res.body as { materialId: string }
+    expect(d.enqueue).toHaveBeenCalledWith({
+      topic: TOPICS.materialIngest,
+      data: { workspaceId: s.workspaceId, userId: s.userId, materialId, platforms: ['linkedin'] },
+    })
+
+    const material = await db.get<{ title: string; status: string; source_type: string; metadata: { file: Record<string, unknown> } }>(
+      'SELECT title, status, source_type, metadata FROM materials WHERE workspace_id = $1 AND id = $2',
+      [s.workspaceId, materialId],
+    )
+    expect(material).toMatchObject({ title: 'Q4 board-notes', status: 'pending', source_type: 'pdf' })
+    const key = material!.metadata.file.storageKey as string
+    expect(key).toMatch(new RegExp(`^originals/${s.workspaceId}/\\d{4}-\\d{2}-\\d{2}/[0-9a-f]{32}\\.pdf$`))
+    expect(storage.objects.get(key)?.equals(PDF_BYTES)).toBe(true)
+
+    const asset = await db.get(
+      'SELECT id, kind, is_original, file_name, mime_type, byte_size, storage_key, material_id FROM media_assets WHERE workspace_id = $1',
+      [s.workspaceId],
+    )
+    expect(asset).toMatchObject({
+      id: material!.metadata.file.mediaAssetId,
+      kind: 'document',
+      is_original: true,
+      // Browsers send C:\fakepath\…; only the base name is kept.
+      file_name: 'Q4_board-notes.pdf',
+      mime_type: 'application/pdf',
+      byte_size: PDF_BYTES.length,
+      storage_key: key,
+      material_id: materialId,
+    })
+  })
+
+  it('uses the given title when there is one', async () => {
+    const s = await session()
+    const res = await startGeneration(db, s, pdfBody({ title: 'Board meeting' }), deps({ storage: memoryStorage() }))
+    const { materialId } = res.body as { materialId: string }
+    expect(await db.get('SELECT title FROM materials WHERE id = $1', [materialId])).toEqual({ title: 'Board meeting' })
+  })
+
+  it('refuses files that are not PDFs, oversized files, and uploads without storage, writing nothing', async () => {
+    const s = await session()
+    const storage = memoryStorage()
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64')
+
+    const wrong = await startGeneration(db, s, pdfBody({ contentBase64: jpeg }), deps({ storage }))
+    expect(wrong.status).toBe(400)
+    expect((wrong.body as { issues: Array<{ path: string[] }> }).issues[0]!.path).toEqual(['file'])
+
+    const limits = { maxImageUploadBytes: 10, maxPdfUploadBytes: 10, maxVideoUploadBytes: 10 }
+    expect((await startGeneration(db, s, pdfBody(), deps({ storage, limits }))).status).toBe(413)
+    expect((await startGeneration(db, s, pdfBody({ contentBase64: '%%%' }), deps({ storage }))).status).toBe(400)
+    expect((await startGeneration(db, s, pdfBody(), deps())).status).toBe(503)
+
+    expect(storage.objects.size).toBe(0)
+    expect(await db.get('SELECT count(*)::int AS n FROM materials WHERE workspace_id = $1', [s.workspaceId])).toEqual({ n: 0 })
+  })
+
+  it('does not store the file when the campaign is not found', async () => {
+    const s = await session()
+    const storage = memoryStorage()
+    const res = await startGeneration(db, s, pdfBody({ campaignId: 'cmp_00000000000000000000' }), deps({ storage }))
+    expect(res.status).toBe(404)
+    expect(storage.objects.size).toBe(0)
+  })
+
+  it('deletes the stored file when the database write fails', async () => {
+    const s = await session()
+    const storage = memoryStorage()
+    // A workspace id that does not exist makes the material insert fail its foreign key.
+    const ghost = { ...s, workspaceId: 'ws_does_not_exist' }
+    await expect(startGeneration(db, ghost, pdfBody(), deps({ storage }))).rejects.toThrow()
+    expect(storage.deleted).toHaveLength(1)
+    expect(storage.objects.size).toBe(0)
+  })
+})
+
+it('titleFromFileName strips folders, extensions and underscores', () => {
+  expect(titleFromFileName('C:\\fakepath\\annual_report_2026.pdf')).toBe('annual report 2026')
+  expect(titleFromFileName('/home/u/notes.PDF')).toBe('notes')
+  expect(titleFromFileName('.pdf')).toBe('Untitled PDF')
 })
 
 describe('getMaterialProgress', () => {

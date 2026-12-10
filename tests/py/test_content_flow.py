@@ -11,7 +11,7 @@ from services.py import db
 from services.py.ai_provider import AIProviderError, GenerationResult, Usage
 from services.py.contracts import GenerateJob, MaterialJob
 from services.py.generation import MAX_SOURCE_CHARS, build_prompt, generate_draft, parse_x
-from services.py.ingest import ScrapeError, import_url_material
+from services.py.ingest import ImportFailure, import_material
 
 ARTICLE = "Acme released version 2 of its scheduler. It adds timezone support and retries."
 
@@ -54,13 +54,13 @@ async def test_import_stores_text_and_safe_metadata(workspace):
         return f"  {ARTICLE}  ", {"title": "Acme v2 is out", "description": "d", "og_image": "x", "scrape_id": "s"}
 
     job = job_for(workspace, material_id)
-    assert await import_url_material(job, "t", scraper=scraper, database_url=workspace["database_url"]) is True
+    assert await import_material(job, "t", scraper=scraper, database_url=workspace["database_url"]) is True
     row = material_row(workspace, material_id)
     assert row["status"] == "ready" and row["extracted_text"] == ARTICLE and row["title"] == "Acme v2 is out"
     assert row["metadata"]["source"] == {"title": "Acme v2 is out", "description": "d"}
 
     # A second delivery does not scrape again but still lets generation run.
-    assert await import_url_material(job, "t", scraper=scraper, database_url=workspace["database_url"]) is True
+    assert await import_material(job, "t", scraper=scraper, database_url=workspace["database_url"]) is True
     assert calls == ["https://example.com/acme"]
 
 
@@ -68,18 +68,18 @@ async def test_import_failures_are_recorded_and_only_transient_ones_raise(worksp
     url_db = workspace["database_url"]
 
     async def payment(url):
-        raise ScrapeError("Firecrawl credits are used up for this account", retryable=False)
+        raise ImportFailure("Firecrawl credits are used up for this account", retryable=False)
 
     material_id = make_material(workspace)
-    assert await import_url_material(job_for(workspace, material_id), "t", scraper=payment, database_url=url_db) is False
+    assert await import_material(job_for(workspace, material_id), "t", scraper=payment, database_url=url_db) is False
     assert material_row(workspace, material_id)["status"] == "failed"
 
     async def rate_limited(url):
-        raise ScrapeError("Firecrawl rate limit reached", retryable=True)
+        raise ImportFailure("Firecrawl rate limit reached", retryable=True)
 
     material_id = make_material(workspace)
-    with pytest.raises(ScrapeError):
-        await import_url_material(job_for(workspace, material_id), "t", scraper=rate_limited, database_url=url_db)
+    with pytest.raises(ImportFailure):
+        await import_material(job_for(workspace, material_id), "t", scraper=rate_limited, database_url=url_db)
     row = material_row(workspace, material_id)
     assert row["status"] == "failed" and "rate limit" in row["error_message"]
 
@@ -87,7 +87,7 @@ async def test_import_failures_are_recorded_and_only_transient_ones_raise(worksp
     async def ok(url):
         return ARTICLE, {}
 
-    assert await import_url_material(job_for(workspace, material_id), "t", scraper=ok, database_url=url_db) is True
+    assert await import_material(job_for(workspace, material_id), "t", scraper=ok, database_url=url_db) is True
     row = material_row(workspace, material_id)
     assert row["status"] == "ready" and row["error_message"] is None and row["title"] == "example.com"
 
@@ -98,7 +98,7 @@ async def test_import_rejects_empty_pages(workspace):
     async def empty(url):
         return "   ", {}
 
-    assert await import_url_material(job_for(workspace, material_id), "t", scraper=empty,
+    assert await import_material(job_for(workspace, material_id), "t", scraper=empty,
                                      database_url=workspace["database_url"]) is False
     assert material_row(workspace, material_id)["error_message"] == "No readable text was found at this address"
 

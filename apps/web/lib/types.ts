@@ -76,6 +76,9 @@ export interface MaterialProgress {
     error_message: string | null
     text_length: number
     requested_platforms: string[] | null
+    file_name: string | null
+    page_count: number | null
+    truncated: boolean | null
     created_at: string
     updated_at: string
   }

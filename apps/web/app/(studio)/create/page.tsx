@@ -21,7 +21,7 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader
         title="Create drafts"
-        description="Start from a link or your own text. Drafts are written only from what the source says, and nothing is posted until you approve it."
+        description="Start from a link, your own text or a PDF. Drafts are written only from what the source says, and nothing is posted until you approve it."
       />
       <CreateForm
         linkImportAvailable={Boolean(readiness?.ingestion.firecrawl)}
@@ -29,6 +29,7 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
         aiLocalOnly={Boolean(readiness && !readiness.ai.openai)}
         campaigns={campaigns}
         defaultCampaignId={campaigns.some((c) => c.id === campaign) ? campaign : undefined}
+        maxPdfMb={Number.parseInt(process.env.MAX_PDF_UPLOAD_MB ?? '', 10) || 25}
       />
     </>
   )
