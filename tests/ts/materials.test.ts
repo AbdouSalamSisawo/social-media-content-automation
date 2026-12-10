@@ -138,7 +138,7 @@ describe('updateMaterial', () => {
 })
 
 describe('retryMaterial', () => {
-  const deps = () => ({ enqueue: vi.fn(async () => {}), traceId: 'trace-retry' })
+  const deps = () => ({ enqueue: vi.fn(async (_event: { topic: string; data: unknown }) => {}), traceId: 'trace-retry' })
 
   it('queues a failed import again with the requested platforms', async () => {
     const s = await session()
