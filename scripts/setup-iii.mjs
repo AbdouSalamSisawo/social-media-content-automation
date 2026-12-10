@@ -57,8 +57,11 @@ async function download(url, dest) {
 
 function extract(archive, destDir) {
   fs.mkdirSync(destDir, { recursive: true })
-  // bsdtar ships with Windows 10+ and reads both .zip and .tar.gz.
-  const res = spawnSync('tar', ['-xf', archive, '-C', destDir], { stdio: 'inherit' })
+  // bsdtar ships with Windows 10+ and reads both .zip and .tar.gz. Call it by
+  // its full path: from Git Bash, the `tar` on PATH is GNU tar, which reads
+  // "C:\..." as host "C" and cannot open zip files anyway.
+  const tarBin = isWin ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
+  const res = spawnSync(tarBin, ['-xf', archive, '-C', destDir], { stdio: 'inherit' })
   if (res.status !== 0) throw new Error(`Failed to extract ${archive}`)
 }
 
