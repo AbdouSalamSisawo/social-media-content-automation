@@ -86,17 +86,17 @@ dist
 
 # Gatsby files
 .cache/
-public
 
 # Storybook build outputs
 .out
 .storybook-out
 
-# Temporary folders
-tmp/
-temp/
-data/
-storage/
+# Runtime data written by the app (anchored to the repository root, so source
+# folders with the same names, such as services/ts/storage/, stay tracked)
+/tmp/
+/temp/
+/data/
+/storage/
 
 # Editor directories and files
 .vscode/
