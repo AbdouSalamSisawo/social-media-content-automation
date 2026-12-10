@@ -23,6 +23,10 @@ export interface Db extends Queryable {
 // sizes) fits safely in a double.
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, (v) => Number(v))
 pg.types.setTypeParser(pg.types.builtins.INT8, (v) => Number(v))
+// Return DATE as its 'YYYY-MM-DD' text. The default parser builds a Date at
+// local midnight, which serialises as the previous day east of UTC
+// (Asia/Kuala_Lumpur is UTC+8).
+pg.types.setTypeParser(pg.types.builtins.DATE, (v) => v)
 
 function wrap(runner: { query: pg.Pool['query'] }): Queryable {
   return {
