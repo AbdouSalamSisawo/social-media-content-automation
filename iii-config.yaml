@@ -3,7 +3,7 @@
 #
 # Security: iii 0.9.0 always binds its worker port (49134) on 0.0.0.0 and has no
 # worker authentication. Deny iii.exe in the Windows Firewall prompt on public
-# networks, and never publish port 49134 from a cloud container. See SECURITY.md.
+# networks, and never publish port 49134 from a cloud container. See .github/SECURITY.md.
 
 modules:
   - class: modules::stream::StreamModule

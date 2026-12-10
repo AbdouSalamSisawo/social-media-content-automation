@@ -207,7 +207,7 @@ Sections 1–9 were written on a different machine (`d:\social-media-content-aut
 | 15 | The Python storage reader checked paths with a string prefix, so a key resolving to a sibling such as `storage-evil/` passed. | **Fixed** (`d7596d4`) |
 | 16 | `node-postgres` parsed `DATE` columns as local midnight, which serialised as the previous day in UTC+8. Campaign dates would have shifted by one day. | **Fixed** (`e0fb8e4`) |
 | 17 | `npm run setup:iii` failed under Git Bash: the `tar` on PATH is GNU tar, which treats `C:` as a remote host. | **Fixed** (`911073d`) |
-| 18 | `iii-config.yaml` refers to a `SECURITY.md` that does not exist. | Open: write it in Phase 7, or sooner if the repo is shared |
+| 18 | `iii-config.yaml` refers to a `SECURITY.md` that does not exist. | **Fixed**: [.github/SECURITY.md](../.github/SECURITY.md) documents the security model, the worker-port limitation and how to report issues |
 
 ### 10.4 What still holds
 

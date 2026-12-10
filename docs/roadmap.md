@@ -123,7 +123,6 @@ Done today from the earlier list: draft review (was 1), the source library (was 
 2. **OCR fallback for scanned PDFs (rest of 2.3)** and **Whisper for videos without captions (rest of 2.4)**. Both are slow and cost money, so both need the AI usage log and an explicit opt-in.
 3. **Phase 3 start: Brand Voice profiles** (CRUD plus "use this approved post as a style example"), fed into the generation prompts.
 4. **Wire `LOG_LEVEL`** into a small structured logger shared by the scripts and services (rest of 1.6).
-5. **`SECURITY.md`** (defect 18): document the loopback-only API, the engine's worker port, token handling and how to report issues.
 
 ### Verified on 2026-12-10
 

@@ -1,0 +1,31 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned with the iii engine 0.9.0; upgrades need the ADR-009 checks (docs/decisions.md).
+      - dependency-name: motia
+      - dependency-name: embedded-postgres
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: motia
+      - dependency-name: iii-sdk
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
