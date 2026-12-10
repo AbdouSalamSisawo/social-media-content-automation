@@ -15,10 +15,12 @@ The backend runs on [Motia](https://www.npmjs.com/package/motia) 1.0 (on the iii
   - Pasted text.
   - PDFs with a text layer, extracted with pypdf. The original file is kept.
   - YouTube videos, from their published captions.
-- **Drafts**: one LinkedIn post and/or one X thread per source, generated with OpenAI or a local Ollama model, flagged when an X post is over the limit, and optionally saved as a Typefully draft.
+- **Source library**: search and filter every source, move it (with its drafts) between campaigns, and retry a failed import or draft.
+- **Drafts**: one LinkedIn post and/or one X thread per source, generated with OpenAI or a local Ollama model, and optionally saved as a Typefully draft.
+- **Review**: edit drafts in place (X threads post by post), then approve, reject or reopen them. Approval is blocked while a post is over the platform's length limit, and an edit made from an outdated copy is refused rather than overwriting newer text.
 - **Overview**: counts, recent sources, workflow activity, and which integrations are configured.
 
-Not built yet: reviewing and approving drafts in the studio, the image and video studio, native publishing to LinkedIn, X, Facebook and Instagram, scheduling, and analytics.
+Not built yet: the image and video studio, native publishing to LinkedIn, X, Facebook and Instagram, scheduling, and analytics.
 
 ## How it fits together
 
@@ -83,8 +85,8 @@ The tests start a throwaway PostgreSQL ([embedded-postgres](https://www.npmjs.co
 ```
 apps/web/            Next.js studio: pages, Server Actions, the API client (BFF)
 steps/               Motia steps: thin adapters that call services/
-  auth/  campaigns/  content/  system/
-services/ts/         TypeScript services: auth, campaigns, ingestion, storage, Typefully
+  auth/  campaigns/  content/  drafts/  system/
+services/ts/         TypeScript services: auth, campaigns, sources, draft review, storage, Typefully
 services/py/         Python services: import (Firecrawl, PDF, YouTube), AI generation
 contracts/           Queue topics shared by both languages (tests check both sides)
 migrations/          PostgreSQL schema, applied in order
