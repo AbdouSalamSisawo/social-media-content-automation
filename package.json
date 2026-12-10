@@ -2,7 +2,7 @@
   "name": "social-media-content-automation",
   "version": "0.3.0",
   "private": true,
-  "description": "AI-powered social media content automation and publishing studio built on Motia",
+  "description": "A review-first studio that turns web pages, notes, PDFs and YouTube videos into LinkedIn and X drafts, built on Motia, Next.js and PostgreSQL",
   "type": "module",
   "engines": {
     "node": ">=22.5.0"
@@ -33,10 +33,15 @@
   },
   "keywords": [
     "motia",
+    "iii",
+    "nextjs",
+    "postgresql",
     "ai",
-    "content-writing",
+    "content-automation",
     "social-media",
-    "automation"
+    "linkedin",
+    "x",
+    "typefully"
   ],
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1188.0",
@@ -53,5 +58,9 @@
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AbdouSalamSisawo/social-media-content-automation.git"
   }
 }

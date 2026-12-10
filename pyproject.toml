@@ -1,0 +1,17 @@
+# Python side of the project: the Motia steps in steps/ and the services in
+# services/py/. Dependencies are installed from requirements.txt by
+# `npm run setup:py`; this file holds the project metadata and tool settings.
+
+[project]
+name = "social-media-content-studio"
+version = "0.3.0"
+description = "Ingestion and AI draft generation workers for the Social Media Content Studio"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests/py"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# The cache adds nothing for this suite and fails on some Windows setups.
+addopts = "-p no:cacheprovider"
