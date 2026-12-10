@@ -230,3 +230,16 @@ export function getStorage(): MediaStorageProvider {
   shared ??= createStorageProvider()
   return shared
 }
+
+/**
+ * The shared provider, or undefined when storage is misconfigured. Lets an
+ * endpoint answer 503 for uploads instead of failing every request.
+ */
+export function tryGetStorage(onError?: (message: string) => void): MediaStorageProvider | undefined {
+  try {
+    return getStorage()
+  } catch (err) {
+    onError?.(err instanceof Error ? err.message : String(err))
+    return undefined
+  }
+}
