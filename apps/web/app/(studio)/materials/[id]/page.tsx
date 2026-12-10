@@ -224,27 +224,31 @@ function DraftCard({ draft, materialId, canEdit, media }: { draft: Draft; materi
 function TypefullyStatus({ draft }: { draft: Draft }) {
   const ref = draft.typefully
   if (!ref) return null
+  const link = ref.private_url && (
+    <a href={ref.private_url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+      Open in Typefully
+    </a>
+  )
   if (ref.status === 'synced') {
+    // Typefully holds the text as approved at ref.revision; later edits reach it on the next approval.
+    const current = ref.revision === draft.revision
     return (
       <p className="text-sm text-muted">
-        Also saved as an unscheduled Typefully draft
-        {ref.private_url && (
-          <>
-            {': '}
-            <a href={ref.private_url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-              open in Typefully
-            </a>
-          </>
-        )}
-        .
+        {current
+          ? `Saved in Typefully as an unscheduled draft${draft.media_asset_ids.length ? ', with its images' : ''}. `
+          : 'Typefully has the earlier approved version. Approving this one updates it. '}
+        {link}
       </p>
     )
   }
   if (ref.status === 'failed') {
     return (
       <Alert tone="warning" title="Not saved to Typefully">
-        {ref.error}
-        {ref.safe_to_retry === false && ' Typefully may still have saved it, so check there before trying again.'}
+        {ref.error}{' '}
+        {ref.safe_to_retry === false
+          ? 'Typefully may still have saved it, so check there before approving again.'
+          : 'To try again, withdraw the approval and approve the draft again.'}{' '}
+        {link}
       </Alert>
     )
   }

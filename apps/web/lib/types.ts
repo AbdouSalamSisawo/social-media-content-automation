@@ -65,7 +65,8 @@ export interface Draft {
   revision: number
   /** Images to post with the draft, in order. */
   media_asset_ids: string[]
-  typefully: { status: string; private_url?: string | null; error?: string; safe_to_retry?: boolean } | null
+  /** Set once an approved draft is sent to Typefully; revision is the approved revision it holds. */
+  typefully: { status: string; private_url?: string | null; error?: string; safe_to_retry?: boolean; revision?: number } | null
   created_at: string
 }
 
