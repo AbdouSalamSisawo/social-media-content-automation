@@ -154,7 +154,7 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
       const ids = input.mediaIds
       if (new Set(ids).size !== ids.length) return invalid('mediaIds', 'Each image can be attached once')
       const max = MAX_IMAGES[draft.platform] ?? 4
-      if (ids.length > max) return invalid('mediaIds', `A ${platformLabel(draft.platform)} post can have at most ${max} images`)
+      if (ids.length > max) return invalid('mediaIds', `${platformLabel(draft.platform)} posts can have at most ${max} images`)
       if (ids.length) {
         // Lock the images so a concurrent delete cannot remove one mid-attach.
         const found = await tx.query<{ id: string }>(

@@ -227,7 +227,7 @@ describe('reviewDraft: images', () => {
     const five = await Promise.all([1, 2, 3, 4, 5].map(() => image(s)))
     const tooMany = await reviewDraft(db, s, x, { action: 'media', revision: 1, mediaIds: five })
     expect(tooMany.status).toBe(400)
-    expect(JSON.stringify(tooMany.body)).toMatch(/X post can have at most 4 images/)
+    expect(JSON.stringify(tooMany.body)).toMatch(/X posts can have at most 4 images/)
     expect((await reviewDraft(db, s, x, { action: 'media', revision: 1, mediaIds: five.slice(0, 4) })).status).toBe(200)
     const dup = await reviewDraft(db, s, x, { action: 'media', revision: 2, mediaIds: [five[0], five[0]] })
     expect(dup.status).toBe(400)
