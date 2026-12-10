@@ -12,7 +12,7 @@ describe('buildDraftPayload', () => {
   it('builds an X thread as one post per entry, with no publish time', () => {
     const payload = buildDraftPayload({ platform: 'x', posts: [' first ', 'second', '  '], title: 'Launch' })
     expect(payload).toEqual({
-      platforms: { x: { enabled: true, posts: [{ text: 'first' }, { text: 'second' }] } },
+      platforms: { x: { enabled: true, posts: [{ text: 'first', media_ids: [] }, { text: 'second', media_ids: [] }] } },
       draft_title: 'Launch',
     })
     expect(payload).not.toHaveProperty('publish_at')
@@ -20,9 +20,14 @@ describe('buildDraftPayload', () => {
 
   it('builds a LinkedIn draft as a single post', () => {
     expect(buildDraftPayload({ platform: 'linkedin', posts: ['Hello'] })).toEqual({
-      platforms: { linkedin: { enabled: true, posts: [{ text: 'Hello' }] } },
+      platforms: { linkedin: { enabled: true, posts: [{ text: 'Hello', media_ids: [] }] } },
     })
     expect(() => buildDraftPayload({ platform: 'linkedin', posts: ['a', 'b'] })).toThrow(TypefullyError)
+  })
+
+  it('puts images on the first post only', () => {
+    const payload = buildDraftPayload({ platform: 'x', posts: ['a', 'b'], mediaIds: ['m1', 'm2'] })
+    expect(payload.platforms).toEqual({ x: { enabled: true, posts: [{ text: 'a', media_ids: ['m1', 'm2'] }, { text: 'b', media_ids: [] }] } })
   })
 
   it('rejects empty and oversized drafts', () => {
@@ -41,7 +46,7 @@ describe('TypefullyClient', () => {
     expect(url).toBe('https://api.typefully.com/v2/social-sets/12345/drafts')
     expect(init.method).toBe('POST')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tf-test-key')
-    expect(JSON.parse(init.body as string)).toEqual({ platforms: { x: { enabled: true, posts: [{ text: 'hi' }] } } })
+    expect(JSON.parse(init.body as string)).toEqual({ platforms: { x: { enabled: true, posts: [{ text: 'hi', media_ids: [] }] } } })
   })
 
   it('maps 4xx errors as safe to retry, without echoing the key', async () => {
@@ -67,6 +72,43 @@ describe('TypefullyClient', () => {
       .createDraft({ platform: 'x', posts: ['hi'] })
       .catch((e: unknown) => e)
     expect(network).toMatchObject({ code: 'network_error', safeToRetry: false })
+  })
+
+  it('treats a failed update as safe to repeat', async () => {
+    const err = await client((async () => json(502, {})) as unknown as typeof fetch)
+      .updateDraft(7, { platform: 'x', posts: ['hi'] })
+      .catch((e: unknown) => e)
+    expect(err).toMatchObject({ status: 502, safeToRetry: true })
+  })
+
+  it('refuses unsafe file names and non-https upload URLs', async () => {
+    const fetchImpl = vi.fn(async () => json(201, { media_id: 'm', upload_url: 'http://169.254.169.254/x' }))
+    const c = client(fetchImpl as unknown as typeof fetch)
+    await expect(c.uploadMedia({ fileName: '../x.png', altText: '', data: new Uint8Array() })).rejects.toMatchObject({ code: 'invalid_file_name' })
+    expect(fetchImpl).not.toHaveBeenCalled()
+    await expect(c.uploadMedia({ fileName: 'a.png', altText: '', data: new Uint8Array() })).rejects.toMatchObject({ code: 'unexpected_response' })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives up waiting for an image that stays in processing', async () => {
+    let now = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json(201, { media_id: 'm', upload_url: 'https://up.example.com/m' })
+      if (init?.method === 'PUT') return new Response(null, { status: 204 })
+      return json(200, { media_id: 'm', status: 'processing' })
+    })
+    const c = new TypefullyClient({
+      apiKey: 'k',
+      socialSetId: '1',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      mediaReadyTimeoutMs: 5_000,
+      sleep: async (ms) => {
+        now += ms
+      },
+    })
+    await expect(c.uploadMedia({ fileName: 'a.png', altText: '', data: new Uint8Array([1]) })).rejects.toMatchObject({ code: 'media_timeout' })
+    vi.restoreAllMocks()
   })
 
   it('requires a numeric social set id', () => {
