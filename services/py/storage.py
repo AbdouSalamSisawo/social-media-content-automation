@@ -15,10 +15,15 @@ def _resolve_local_root(settings: Settings) -> Path:
 
 
 def _safe_local_path(root: Path, key: str) -> Path:
-    cleaned = key.lstrip("/\\")
-    full = (root / cleaned).resolve()
-    if not str(full).startswith(str(root.resolve())):
-        raise ValueError("Invalid storage key path traversal")
+    # Keys are written by services/ts/storage/provider.ts and never start with
+    # a separator. is_relative_to also rejects sibling folders that share the
+    # root's name as a prefix (storage-evil/ next to storage/).
+    if not key or key.startswith(("/", "\\")) or ".." in key.replace("\\", "/").split("/"):
+        raise ValueError("Invalid storage key")
+    base = root.resolve()
+    full = (base / key).resolve()
+    if full == base or not full.is_relative_to(base):
+        raise ValueError("Invalid storage key")
     return full
 
 

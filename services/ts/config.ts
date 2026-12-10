@@ -30,6 +30,7 @@ const EnvSchema = z.object({
   R2_BUCKET_NAME: z.string().default(''),
   S3_ENDPOINT: z.string().default(''),
   S3_REGION: z.string().default('auto'),
+  R2_PUBLIC_BASE_URL: z.string().default(''),
 
   ALLOW_REGISTRATION: bool,
   ADMIN_EMAIL: z.string().default(''),
@@ -76,6 +77,8 @@ export interface AppConfig {
     r2BucketName: string
     s3Endpoint: string
     s3Region: string
+    /** Public origin for objects (e.g. an R2 custom domain). Empty: signed URLs only. */
+    publicBaseUrl: string
   }
   auth: {
     allowRegistration: boolean
@@ -134,6 +137,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       r2BucketName: e.R2_BUCKET_NAME,
       s3Endpoint: e.S3_ENDPOINT,
       s3Region: e.S3_REGION,
+      publicBaseUrl: e.R2_PUBLIC_BASE_URL,
     },
     auth: {
       allowRegistration: e.ALLOW_REGISTRATION,
