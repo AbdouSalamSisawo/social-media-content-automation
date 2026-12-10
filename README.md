@@ -45,7 +45,7 @@ Browser ──► Next.js studio (apps/web, port 3001)
 | --- | --- | --- |
 | Node.js | 22.5 or newer | Developed on 24.x |
 | Python | 3.10 or newer | Developed on 3.12 |
-| PostgreSQL | 15 or newer | A free [Neon](https://neon.tech) branch works without installing anything |
+| PostgreSQL | 15 or newer | `npm run db:local` runs one in `data/postgres/` with nothing to install, or use a free [Neon](https://neon.tech) branch |
 | iii engine | 0.9.0 (pinned) | Installed by `npm run setup:iii`; do not upgrade it (see [ADR-009](TECHNOLOGY_DECISIONS.md)) |
 
 Optional, per feature: an OpenAI API key or a local [Ollama](https://ollama.com) (AI drafts), a Firecrawl API key (web pages), a Typefully API key (drafts in Typefully), and Cloudflare R2 or S3 credentials (production media storage).
@@ -54,6 +54,7 @@ Optional, per feature: an OpenAI API key or a local [Ollama](https://ollama.com)
 
 ```bash
 npm run setup              # npm install, Python venv + requirements, iii engine
+npm run db:local           # optional, in its own terminal: local PostgreSQL on port 5433
 cp .env.example .env       # then set at least DATABASE_URL and ADMIN_EMAIL
 npm run db:test            # checks the database connection and version
 npm run db:migrate         # creates the schema
@@ -75,6 +76,7 @@ On Windows, allow `iii.exe` through the firewall only on private networks: the p
 | `npm run test:ts` / `npm run test:py` | One suite. Extra arguments go to vitest / pytest |
 | `npm run typecheck` | `tsc` for the backend and the studio |
 | `npm run build:web` | Production build of the studio |
+| `npm run db:local` | Runs a persistent local PostgreSQL 17 on 127.0.0.1:5433 and prints its `DATABASE_URL` |
 | `npm run db:migrate` | Applies new files in `migrations/` |
 | `npm run auth:reset-password -- <email>` | Sets a new password and signs out every session |
 
