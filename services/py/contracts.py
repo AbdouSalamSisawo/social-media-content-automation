@@ -14,7 +14,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 TOPIC_MATERIAL_INGEST = "content.material.ingest"
 TOPIC_GENERATE = {"linkedin": "content.generate.linkedin", "x": "content.generate.x"}
-TOPIC_DRAFT_GENERATED = "content.draft.generated"
 
 Platform = Literal["linkedin", "x"]
 
@@ -37,7 +36,3 @@ class GenerateJob(_Message):
     materialId: str = Field(min_length=1, max_length=64)
     platform: Platform
 
-
-class DraftGenerated(_Message):
-    workspaceId: str = Field(min_length=1, max_length=64)
-    draftId: str = Field(min_length=1, max_length=64)

@@ -15,7 +15,7 @@ export type GenerationPlatform = z.infer<typeof PlatformSchema>
 export const TOPICS = {
   materialIngest: 'content.material.ingest',
   generate: { linkedin: 'content.generate.linkedin', x: 'content.generate.x' },
-  draftGenerated: 'content.draft.generated',
+  draftApproved: 'content.draft.approved',
 } as const satisfies { generate: Record<GenerationPlatform, string> } & Record<string, unknown>
 
 export const generateTopic = (platform: GenerationPlatform) => TOPICS.generate[platform]
@@ -38,11 +38,13 @@ export const GenerateJobSchema = z.object({
   platform: PlatformSchema,
 })
 
-export const DraftGeneratedSchema = z.object({
+/** A draft that was approved at this revision; it is copied to Typefully. */
+export const DraftApprovedSchema = z.object({
   workspaceId: id,
   draftId: id,
+  revision: z.number().int().positive(),
 })
 
 export type MaterialJob = z.infer<typeof MaterialJobSchema>
 export type GenerateJob = z.infer<typeof GenerateJobSchema>
-export type DraftGenerated = z.infer<typeof DraftGeneratedSchema>
+export type DraftApproved = z.infer<typeof DraftApprovedSchema>

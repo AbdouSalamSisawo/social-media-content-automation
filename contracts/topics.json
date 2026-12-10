@@ -16,10 +16,10 @@
       "consumers": ["py"],
       "required": ["workspaceId", "userId", "materialId", "platform"]
     },
-    "content.draft.generated": {
-      "producer": "py",
+    "content.draft.approved": {
+      "producer": "ts",
       "consumers": ["ts"],
-      "required": ["workspaceId", "draftId"]
+      "required": ["workspaceId", "draftId", "revision"]
     }
   },
   "platforms": ["linkedin", "x"]

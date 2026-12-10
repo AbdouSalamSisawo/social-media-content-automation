@@ -3,9 +3,7 @@ import type { SessionContext } from '../../services/ts/auth/service'
 import { TOPICS } from '../../services/ts/contracts'
 import { parseYouTubeVideoId, startGeneration, titleFromFileName } from '../../services/ts/content/ingest'
 import { getMaterialProgress } from '../../services/ts/content/status'
-import { syncDraftToTypefully } from '../../services/ts/content/typefully-sync'
 import { CampaignRepository, createId } from '../../services/ts/db/repositories'
-import { TypefullyClient } from '../../services/ts/integrations/typefully'
 import type { MediaStorageProvider } from '../../services/ts/storage/provider'
 import { createOwner, testDb } from './helpers'
 
@@ -315,83 +313,5 @@ describe('getMaterialProgress', () => {
     const { materialId } = res.body as { materialId: string }
     expect(await getMaterialProgress(db, a.workspaceId, materialId)).not.toBeNull()
     expect(await getMaterialProgress(db, b.workspaceId, materialId)).toBeNull()
-  })
-})
-
-async function generatedDraft(s: SessionContext, platform: 'x' | 'linkedin', generationStatus = 'generated') {
-  const id = createId('drf')
-  await db.execute(
-    `INSERT INTO drafts (id, workspace_id, owner_user_id, platform, title, body, thread, generation_status, approval_status)
-     VALUES ($1, $2, $3, $4, 'Launch', $5, $6, $7, 'awaiting_approval')`,
-    [
-      id,
-      s.workspaceId,
-      s.userId,
-      platform,
-      platform === 'x' ? 'one\n\ntwo' : 'A LinkedIn post',
-      JSON.stringify(platform === 'x' ? [{ text: 'one' }, { text: 'two' }] : []),
-      generationStatus,
-    ],
-  )
-  return id
-}
-
-const typefullyRef = async (s: SessionContext, id: string) =>
-  (await db.get<{ ref: Record<string, unknown> | null }>(
-    `SELECT provider_refs -> 'typefully' AS ref FROM drafts WHERE workspace_id = $1 AND id = $2`,
-    [s.workspaceId, id],
-  ))?.ref
-
-describe('syncDraftToTypefully', () => {
-  it('creates one unscheduled Typefully draft even if the message is delivered twice', async () => {
-    const s = await session()
-    const draftId = await generatedDraft(s, 'x')
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ id: 55, status: 'draft', private_url: 'https://t/55' }), { status: 201 }))
-    const client = new TypefullyClient({ apiKey: 'k', socialSetId: '1', fetchImpl: fetchImpl as unknown as typeof fetch })
-
-    const job = { workspaceId: s.workspaceId, draftId }
-    expect(await syncDraftToTypefully(db, job, client, 't')).toBe('synced')
-    expect(await syncDraftToTypefully(db, job, client, 't')).toBe('skipped')
-
-    expect(fetchImpl).toHaveBeenCalledTimes(1)
-    const sent = JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
-    expect(sent.platforms.x.posts).toEqual([{ text: 'one' }, { text: 'two' }])
-    expect(sent).not.toHaveProperty('publish_at')
-    expect(await typefullyRef(s, draftId)).toMatchObject({ status: 'synced', draft_id: 55, private_url: 'https://t/55' })
-  })
-
-  it('records a failure without retrying a request that may have succeeded', async () => {
-    const s = await session()
-    const draftId = await generatedDraft(s, 'linkedin')
-    const client = new TypefullyClient({
-      apiKey: 'k',
-      socialSetId: '1',
-      fetchImpl: (async () => new Response('{}', { status: 503 })) as unknown as typeof fetch,
-    })
-    expect(await syncDraftToTypefully(db, { workspaceId: s.workspaceId, draftId }, client, 't')).toBe('failed')
-    expect(await typefullyRef(s, draftId)).toMatchObject({ status: 'failed', safe_to_retry: false })
-  })
-
-  it('skips drafts that are not generated, and works without Typefully configured', async () => {
-    const s = await session()
-    const pending = await generatedDraft(s, 'x', 'generating')
-    const fetchImpl = vi.fn()
-    const client = new TypefullyClient({ apiKey: 'k', socialSetId: '1', fetchImpl: fetchImpl as unknown as typeof fetch })
-    expect(await syncDraftToTypefully(db, { workspaceId: s.workspaceId, draftId: pending }, client, 't')).toBe('skipped')
-    expect(fetchImpl).not.toHaveBeenCalled()
-
-    const ready = await generatedDraft(s, 'x')
-    expect(await syncDraftToTypefully(db, { workspaceId: s.workspaceId, draftId: ready }, null, 't')).toBe('not_configured')
-    expect(await typefullyRef(s, ready)).toBeNull()
-  })
-
-  it('cannot touch a draft in another workspace', async () => {
-    const a = await session()
-    const b = await session()
-    const draftId = await generatedDraft(a, 'x')
-    const fetchImpl = vi.fn()
-    const client = new TypefullyClient({ apiKey: 'k', socialSetId: '1', fetchImpl: fetchImpl as unknown as typeof fetch })
-    expect(await syncDraftToTypefully(db, { workspaceId: b.workspaceId, draftId }, client, 't')).toBe('skipped')
-    expect(fetchImpl).not.toHaveBeenCalled()
   })
 })

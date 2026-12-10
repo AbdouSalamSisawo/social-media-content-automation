@@ -10,12 +10,15 @@ MODELS = {
     contracts.TOPIC_MATERIAL_INGEST: contracts.MaterialJob,
     contracts.TOPIC_GENERATE["linkedin"]: contracts.GenerateJob,
     contracts.TOPIC_GENERATE["x"]: contracts.GenerateJob,
-    contracts.TOPIC_DRAFT_GENERATED: contracts.DraftGenerated,
 }
+
+# Topics produced and consumed by TypeScript steps only.
+TS_ONLY = {"content.draft.approved"}
 
 
 def test_topics_match_the_shared_spec():
-    assert sorted(SPEC["topics"]) == sorted(MODELS)
+    assert sorted(set(SPEC["topics"]) - TS_ONLY) == sorted(MODELS)
+    assert all(SPEC["topics"][t]["producer"] == "ts" and SPEC["topics"][t]["consumers"] == ["ts"] for t in TS_ONLY)
     for topic, model in MODELS.items():
         assert sorted(model.model_fields) == sorted(SPEC["topics"][topic]["required"])
         assert all(field.is_required() for field in model.model_fields.values())

@@ -9,6 +9,7 @@
 import { z } from 'zod'
 import type { SessionContext } from '../auth/service'
 import type { Db } from '../db/client'
+import { TOPICS, type DraftApproved } from '../contracts'
 import { writeAuditLog } from '../db/repositories'
 import type { HttpResult } from '../http'
 import { canEditContent } from './ingest'
@@ -102,7 +103,13 @@ const ALLOWED_FROM: Record<DraftAction['action'], ReadonlyArray<DraftRow['approv
   media: ['draft', 'awaiting_approval', 'approved', 'rejected'],
 }
 
-export async function reviewDraft(db: Db, session: SessionContext, id: unknown, body: unknown): Promise<HttpResult> {
+export interface ReviewDeps {
+  /** Queues the Typefully sync of a newly approved draft, after the approval is committed. */
+  enqueue?: (event: { topic: string; data: DraftApproved }) => Promise<void>
+  onEnqueueError?: (err: unknown) => void
+}
+
+export async function reviewDraft(db: Db, session: SessionContext, id: unknown, body: unknown, deps: ReviewDeps = {}): Promise<HttpResult> {
   if (!canEditContent(session.role)) return { status: 403, body: { error: 'Your role cannot review drafts' } }
   if (!isDraftId(id)) return notFound
   const parsed = DraftActionSchema.safeParse(body)
@@ -111,7 +118,7 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
   }
   const input = parsed.data
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx): Promise<HttpResult> => {
     const draft = await tx.get<DraftRow>(
       `SELECT id, platform, title, body, thread, approval_status, generation_status, revision, warnings, media_asset_ids
          FROM drafts WHERE workspace_id = $1 AND id = $2 FOR UPDATE`,
@@ -214,6 +221,20 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
     })
     return { status: 200, body: { draft: updated } }
   })
+
+  if (input.action === 'approve' && result.status === 200 && deps.enqueue) {
+    const approved = (result.body as { draft: { revision: number } }).draft
+    try {
+      await deps.enqueue({
+        topic: TOPICS.draftApproved,
+        data: { workspaceId: session.workspaceId, draftId: id, revision: approved.revision },
+      })
+    } catch (err) {
+      // The approval stands; approving again after a reopen retries the sync.
+      deps.onEnqueueError?.(err)
+    }
+  }
+  return result
 }
 
 const PAST: Record<DraftAction['action'], string> = {
