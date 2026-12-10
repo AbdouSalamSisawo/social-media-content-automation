@@ -57,7 +57,7 @@
     "embedded-postgres": "17.12.0-beta.19",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "repository": {
     "type": "git",
