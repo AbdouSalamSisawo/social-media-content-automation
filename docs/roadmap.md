@@ -16,7 +16,7 @@ Each phase is structured around discrete, testable engineering milestones with d
 
 ### Phase 1: Core Foundation & Bug Fixes
 1. Fix existing repository defects (Windows scripts in `package.json`, `openai` in `requirements.txt`, lazy config validation, shared Python/TS event schemas, remove `@akshay_pachaar` prompt leakage).
-2. Establish monorepo/workspace structure (`apps/web`, `steps/`, `services/`, `contracts/`, `migrations/`, `tests/`).
+2. Establish monorepo/workspace structure (`apps/web`, `steps/`, `services/`, `contracts/`, `db/migrations/`, `tests/`).
 3. Configure PostgreSQL schema + migrations (users, workspaces, sessions, audit logs, campaigns, materials, media assets, drafts, schedules, social accounts, analytics, AI usage).
 4. Implement `MediaStorageProvider` (Cloudflare R2 + local dev adapter) and `AuthService` (single-user login, Argon2id/bcrypt, HttpOnly session cookies, registration disabled by default, backend route guards).
 5. Bootstrap Next.js App Router Studio shell with custom design system tokens, responsive navigation, and health/workflow status dashboard.

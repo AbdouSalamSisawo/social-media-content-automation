@@ -85,7 +85,7 @@ const MIGRATION_LOCK_ID = 7_316_002
  */
 export async function runMigrations(
   db: Db,
-  migrationsDir: string = path.join(repoRoot(), 'migrations'),
+  migrationsDir: string = path.join(repoRoot(), 'db', 'migrations'),
 ): Promise<string[]> {
   const files = fs
     .readdirSync(migrationsDir)

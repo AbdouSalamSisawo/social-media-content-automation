@@ -1,4 +1,4 @@
-// Applies pending SQL migrations from migrations/ to DATABASE_URL.
+// Applies pending SQL migrations from db/migrations/ to DATABASE_URL.
 // Usage: npm run db:migrate
 
 import { createDb, runMigrations } from '../services/ts/db/client'

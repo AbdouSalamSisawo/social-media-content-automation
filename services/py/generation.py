@@ -18,7 +18,7 @@ from services.py.ai_provider import AIProviderError, GenerationResult, generate_
 from services.py.contracts import GenerateJob
 
 FLOW_NAME = "content-generation"
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 PROMPT_FILES = {"linkedin": "linkedin-prompt.txt", "x": "twitter-prompt.txt"}
 STEP_NAMES = {"linkedin": "GenerateLinkedInDraft", "x": "GenerateXDraft"}
 STALE_AFTER = "15 minutes"

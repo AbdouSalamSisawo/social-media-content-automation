@@ -79,7 +79,7 @@ On Windows, allow `iii.exe` through the firewall only on private networks: the p
 | `npm run typecheck` | `tsc` for the backend and the studio |
 | `npm run build:web` | Production build of the studio |
 | `npm run db:local` | Runs a persistent local PostgreSQL 17 on 127.0.0.1:5433 and prints its `DATABASE_URL` |
-| `npm run db:migrate` | Applies new files in `migrations/` |
+| `npm run db:migrate` | Applies new files in `db/migrations/` |
 | `npm run auth:reset-password -- <email>` | Sets a new password and signs out every session |
 
 The tests start a throwaway PostgreSQL ([embedded-postgres](https://www.npmjs.com/package/embedded-postgres)), so they need neither Docker nor a database of your own. Set `TEST_DATABASE_URL` to use an existing server instead.
@@ -93,8 +93,7 @@ steps/               Motia steps: thin adapters that call services/
 services/ts/         TypeScript services: auth, campaigns, sources, draft review, storage, Typefully
 services/py/         Python services: import (Firecrawl, PDF, YouTube), AI generation
 contracts/           Queue topics shared by both languages (tests check both sides)
-migrations/          PostgreSQL schema, applied in order
-prompts/             Generation prompts
+db/migrations/       PostgreSQL schema, applied in order
 scripts/             Setup, dev stack, migrations and account commands
 tests/ts/  tests/py/ Test suites
 ```
