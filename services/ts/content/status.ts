@@ -20,7 +20,7 @@ export async function getMaterialProgress(db: Queryable, workspaceId: string, ma
   const [drafts, runs] = await Promise.all([
     db.query(
       `SELECT id, platform, title, body, thread, approval_status, generation_status, generation_error,
-              warnings, provider, model, revision,
+              warnings, provider, model, revision, media_asset_ids,
               provider_refs -> 'typefully' AS typefully,
               created_at, updated_at
          FROM drafts WHERE workspace_id = $1 AND material_id = $2

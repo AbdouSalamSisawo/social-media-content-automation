@@ -5,7 +5,7 @@ import { checkCsrf, internalError, requireSession } from '../../services/ts/http
 
 export const config = {
   name: 'DraftReview',
-  description: 'Edits, approves, rejects or reopens a draft. Each action must name the revision it was based on.',
+  description: 'Edits, approves, rejects or reopens a draft, or sets its images. Each action must name the revision it was based on.',
   flows: ['content-review'],
   triggers: [{ type: 'http', method: 'PATCH', path: '/api/drafts/:id' }],
   enqueues: [],

@@ -4,7 +4,7 @@ import { deleteMedia, getMediaContent, listMedia, reorderMedia, updateMedia, upl
 import { CampaignRepository, createId } from '../../services/ts/db/repositories'
 import { imageSize } from '../../services/ts/storage/image-size'
 import type { MediaStorageProvider } from '../../services/ts/storage/provider'
-import { createOwner, testDb } from './helpers'
+import { createOwner, memoryStorage, testDb } from './helpers'
 
 const db = testDb()
 afterAll(() => db.close())
@@ -81,29 +81,6 @@ async function session(role: SessionContext['role'] = 'owner'): Promise<SessionC
     name: 'Test Owner',
     role,
     timezone: 'Asia/Kuala_Lumpur',
-  }
-}
-
-function memoryStorage(publicUrl = false): MediaStorageProvider & { objects: Map<string, Buffer> } {
-  const objects = new Map<string, Buffer>()
-  return {
-    providerName: publicUrl ? 'r2' : 'local',
-    objects,
-    async putObject(key, data) {
-      if (objects.has(key)) throw new Error('exists')
-      objects.set(key, data)
-    },
-    async getObject(key) {
-      const data = objects.get(key)
-      if (!data) throw new Error('missing')
-      return data
-    },
-    async deleteObject(key) {
-      objects.delete(key)
-    },
-    async getAccessibleUrl(key) {
-      return publicUrl ? `https://media.example.com/${key}` : null
-    },
   }
 }
 

@@ -1,4 +1,5 @@
-// Draft review: edit, approve, reject and reopen generated drafts.
+// Draft review: edit, approve, reject and reopen generated drafts, and choose
+// the images posted with them.
 //
 // Every action names the revision the reviewer was looking at. If the draft
 // has changed since (another tab, a regeneration), the action is refused with
@@ -16,6 +17,9 @@ import { canEditContent } from './ingest'
 export const X_MAX_CHARS = 280
 export const X_MAX_POSTS = 50
 export const LINKEDIN_MAX_CHARS = 3_000
+
+/** Images per post: X allows 4; LinkedIn's multi-image posts allow 20. */
+export const MAX_IMAGES: Record<string, number> = { x: 4, linkedin: 20, facebook: 10, instagram: 10 }
 
 /** Characters as X and Python count them: code points, not UTF-16 units. */
 export const charCount = (text: string) => [...text].length
@@ -55,6 +59,14 @@ export const DraftActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('approve'), revision }).strict(),
   z.object({ action: z.literal('reject'), revision, reason: z.string().trim().max(500).optional() }).strict(),
   z.object({ action: z.literal('reopen'), revision }).strict(),
+  z
+    .object({
+      action: z.literal('media'),
+      revision,
+      // In posting order. On X the images go with the first post of the thread.
+      mediaIds: z.array(z.string().regex(/^med_[0-9a-f]{20}$/, 'Unknown image')).max(20),
+    })
+    .strict(),
 ])
 
 export type DraftAction = z.infer<typeof DraftActionSchema>
@@ -69,6 +81,7 @@ interface DraftRow {
   generation_status: 'generating' | 'generated' | 'failed'
   revision: number
   warnings: string[]
+  media_asset_ids: string[]
 }
 
 const isDraftId = (id: unknown): id is string => typeof id === 'string' && /^drf_[0-9a-f]{20}$/.test(id)
@@ -86,6 +99,7 @@ const ALLOWED_FROM: Record<DraftAction['action'], ReadonlyArray<DraftRow['approv
   approve: ['draft', 'awaiting_approval'],
   reject: ['draft', 'awaiting_approval', 'approved'],
   reopen: ['approved', 'rejected'],
+  media: ['draft', 'awaiting_approval', 'approved', 'rejected'],
 }
 
 export async function reviewDraft(db: Db, session: SessionContext, id: unknown, body: unknown): Promise<HttpResult> {
@@ -99,7 +113,7 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
 
   return db.transaction(async (tx) => {
     const draft = await tx.get<DraftRow>(
-      `SELECT id, platform, title, body, thread, approval_status, generation_status, revision, warnings
+      `SELECT id, platform, title, body, thread, approval_status, generation_status, revision, warnings, media_asset_ids
          FROM drafts WHERE workspace_id = $1 AND id = $2 FOR UPDATE`,
       [session.workspaceId, id],
     )
@@ -111,11 +125,12 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
       return conflict(draft.generation_status === 'generating' ? 'This draft is still being written.' : 'This draft failed to generate, so there is nothing to review.')
     }
     if (!ALLOWED_FROM[input.action].includes(draft.approval_status)) {
-      return conflict(`A draft that is ${draft.approval_status.replace('_', ' ')} cannot be ${PAST[input.action]}.`)
+      return conflict(`A draft that is ${draft.approval_status.replace('_', ' ')} cannot be ${input.action === 'media' ? 'given images' : PAST[input.action]}.`)
     }
 
-    let next: { title: string; body: string; thread: string[]; status: DraftRow['approval_status'] }
+    let next: { title: string; body: string; thread: string[]; status: DraftRow['approval_status']; media: string[] }
     const currentThread = draft.thread.map((p) => p.text)
+    const media = draft.media_asset_ids
 
     if (input.action === 'edit') {
       let newBody = draft.body
@@ -134,10 +149,30 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
         return invalid('body', 'Nothing to change')
       }
       // Any edit needs a fresh approval.
-      next = { title: input.title ?? draft.title, body: newBody, thread: newThread, status: 'awaiting_approval' }
+      next = { title: input.title ?? draft.title, body: newBody, thread: newThread, status: 'awaiting_approval', media }
+    } else if (input.action === 'media') {
+      const ids = input.mediaIds
+      if (new Set(ids).size !== ids.length) return invalid('mediaIds', 'Each image can be attached once')
+      const max = MAX_IMAGES[draft.platform] ?? 4
+      if (ids.length > max) return invalid('mediaIds', `A ${platformLabel(draft.platform)} post can have at most ${max} images`)
+      if (ids.length) {
+        // Lock the images so a concurrent delete cannot remove one mid-attach.
+        const found = await tx.query<{ id: string }>(
+          `SELECT id FROM media_assets
+            WHERE workspace_id = $1 AND id = ANY($2::text[]) AND kind = 'image' AND status = 'active'
+            FOR SHARE`,
+          [session.workspaceId, ids],
+        )
+        // Images already attached may stay even if archived since; new ones must be active.
+        const ok = new Set([...found.map((r) => r.id), ...media])
+        if (!ids.every((mid) => ok.has(mid))) return invalid('mediaIds', 'An image was not found in the media library')
+      }
+      // Changing the images of an approved draft needs a fresh approval.
+      const status = draft.approval_status === 'approved' ? 'awaiting_approval' : draft.approval_status
+      next = { title: draft.title, body: draft.body, thread: currentThread, status, media: ids }
     } else {
       const status = input.action === 'approve' ? 'approved' : input.action === 'reject' ? 'rejected' : 'awaiting_approval'
-      next = { title: draft.title, body: draft.body, thread: currentThread, status }
+      next = { title: draft.title, body: draft.body, thread: currentThread, status, media }
     }
 
     const warnings = draftWarnings(draft.platform, next.body, next.thread)
@@ -148,9 +183,10 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
     const updated = await tx.get(
       `UPDATE drafts
           SET title = $3, body = $4, thread = $5::jsonb, approval_status = $6, warnings = $7::jsonb,
-              revision = revision + 1, updated_at = now()
+              media_asset_ids = $8::jsonb, revision = revision + 1, updated_at = now()
         WHERE workspace_id = $1 AND id = $2
-        RETURNING id, platform, title, body, thread, approval_status, generation_status, revision, warnings, updated_at`,
+        RETURNING id, platform, title, body, thread, approval_status, generation_status, revision, warnings,
+                  media_asset_ids, updated_at`,
       [
         session.workspaceId,
         id,
@@ -159,12 +195,13 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
         JSON.stringify(next.thread.map((text) => ({ text }))),
         next.status,
         JSON.stringify(warnings),
+        JSON.stringify(next.media),
       ],
     )
     await writeAuditLog(tx, {
       workspaceId: session.workspaceId,
       userId: session.userId,
-      action: `draft.${input.action === 'edit' ? 'edited' : PAST[input.action]}`,
+      action: `draft.${PAST[input.action]}`,
       resourceType: 'draft',
       resourceId: id,
       details: {
@@ -172,6 +209,7 @@ export async function reviewDraft(db: Db, session: SessionContext, id: unknown, 
         to: next.status,
         revision: draft.revision + 1,
         ...(input.action === 'reject' && input.reason ? { reason: input.reason } : {}),
+        ...(input.action === 'media' ? { media: next.media } : {}),
       },
     })
     return { status: 200, body: { draft: updated } }
@@ -183,4 +221,7 @@ const PAST: Record<DraftAction['action'], string> = {
   approve: 'approved',
   reject: 'rejected',
   reopen: 'reopened',
+  media: 'media_changed',
 }
+
+const platformLabel = (platform: string) => (platform === 'x' ? 'X' : platform.charAt(0).toUpperCase() + platform.slice(1))

@@ -1,8 +1,9 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import type { SessionContext } from '../../services/ts/auth/service'
 import { charCount, draftWarnings, reviewDraft } from '../../services/ts/content/drafts'
+import { deleteMedia } from '../../services/ts/content/media'
 import { createId } from '../../services/ts/db/repositories'
-import { createOwner, testDb } from './helpers'
+import { createOwner, memoryStorage, testDb } from './helpers'
 
 const db = testDb()
 afterAll(() => db.close())
@@ -44,7 +45,20 @@ async function draft(
   return id
 }
 
-type Body = { draft: { approval_status: string; revision: number; body: string; thread: Array<{ text: string }>; warnings: string[] } }
+async function image(s: SessionContext, opts: { kind?: string; status?: string } = {}) {
+  const id = createId('med')
+  await db.execute(
+    `INSERT INTO media_assets (id, workspace_id, owner_user_id, kind, file_name, mime_type, byte_size,
+                               storage_provider, storage_key, sha256, status)
+     VALUES ($1, $2, $3, $4, 'a.png', 'image/png', 10, 'local', $5, $6, $7)`,
+    [id, s.workspaceId, s.userId, opts.kind ?? 'image', `media/${s.workspaceId}/originals/${id}.png`, id.padEnd(64, '0'), opts.status ?? 'active'],
+  )
+  return id
+}
+
+type Body = {
+  draft: { approval_status: string; revision: number; body: string; thread: Array<{ text: string }>; warnings: string[]; media_asset_ids: string[] }
+}
 const errorOf = (res: { body: unknown }) => (res.body as { error: string }).error
 
 describe('reviewDraft', () => {
@@ -154,6 +168,82 @@ describe('reviewDraft', () => {
     ]) {
       expect((await reviewDraft(db, s, id, body)).status, JSON.stringify(body)).toBe(400)
     }
+  })
+})
+
+describe('reviewDraft: images', () => {
+  it('attaches images in order, and an approved draft needs approving again', async () => {
+    const s = await session()
+    const id = await draft(s, { status: 'approved' })
+    const [a, b] = [await image(s), await image(s)]
+    const res = await reviewDraft(db, s, id, { action: 'media', revision: 1, mediaIds: [b, a] })
+    expect(res.status).toBe(200)
+    expect((res.body as Body).draft).toMatchObject({ media_asset_ids: [b, a], approval_status: 'awaiting_approval', revision: 2 })
+    const audit = await db.get<{ action: string; details: { media: string[] } }>(
+      'SELECT action, details FROM audit_logs WHERE resource_id = $1',
+      [id],
+    )
+    expect(audit).toMatchObject({ action: 'draft.media_changed', details: { media: [b, a] } })
+
+    // Detaching everything keeps the review state, and editing text keeps the images.
+    const edited = await reviewDraft(db, s, id, { action: 'edit', revision: 2, body: 'New text.' })
+    expect((edited.body as Body).draft.media_asset_ids).toEqual([b, a])
+    const cleared = await reviewDraft(db, s, id, { action: 'media', revision: 3, mediaIds: [] })
+    expect((cleared.body as Body).draft).toMatchObject({ media_asset_ids: [], approval_status: 'awaiting_approval' })
+  })
+
+  it('keeps a rejected draft rejected when its images change', async () => {
+    const s = await session()
+    const id = await draft(s, { status: 'rejected' })
+    const res = await reviewDraft(db, s, id, { action: 'media', revision: 1, mediaIds: [await image(s)] })
+    expect((res.body as Body).draft.approval_status).toBe('rejected')
+  })
+
+  it('accepts only active images from the same workspace', async () => {
+    const s = await session()
+    const other = await session()
+    const id = await draft(s)
+    for (const mid of [await image(other), await image(s, { status: 'archived' }), await image(s, { status: 'deleted' }), await image(s, { kind: 'document' })]) {
+      const res = await reviewDraft(db, s, id, { action: 'media', revision: 1, mediaIds: [mid] })
+      expect(res.status).toBe(400)
+      expect(JSON.stringify(res.body)).toMatch(/not found in the media library/)
+    }
+    expect((await reviewDraft(db, s, id, { action: 'media', revision: 1, mediaIds: ['med_bad'] })).status).toBe(400)
+  })
+
+  it('lets an image that was archived after attaching stay attached', async () => {
+    const s = await session()
+    const id = await draft(s)
+    const [a, b] = [await image(s), await image(s)]
+    await reviewDraft(db, s, id, { action: 'media', revision: 1, mediaIds: [a] })
+    await db.execute("UPDATE media_assets SET status = 'archived' WHERE id = $1", [a])
+    const res = await reviewDraft(db, s, id, { action: 'media', revision: 2, mediaIds: [b, a] })
+    expect(res.status).toBe(200)
+  })
+
+  it('enforces per-platform limits and refuses duplicates', async () => {
+    const s = await session()
+    const x = await draft(s, { platform: 'x' })
+    const five = await Promise.all([1, 2, 3, 4, 5].map(() => image(s)))
+    const tooMany = await reviewDraft(db, s, x, { action: 'media', revision: 1, mediaIds: five })
+    expect(tooMany.status).toBe(400)
+    expect(JSON.stringify(tooMany.body)).toMatch(/X post can have at most 4 images/)
+    expect((await reviewDraft(db, s, x, { action: 'media', revision: 1, mediaIds: five.slice(0, 4) })).status).toBe(200)
+    const dup = await reviewDraft(db, s, x, { action: 'media', revision: 2, mediaIds: [five[0], five[0]] })
+    expect(dup.status).toBe(400)
+
+    const linkedin = await draft(s)
+    expect((await reviewDraft(db, s, linkedin, { action: 'media', revision: 1, mediaIds: five })).status).toBe(200)
+  })
+
+  it('blocks deleting an image a draft uses', async () => {
+    const s = await session()
+    const id = await draft(s)
+    const a = await image(s)
+    await reviewDraft(db, s, id, { action: 'media', revision: 1, mediaIds: [a] })
+    const res = await deleteMedia(db, s, a, { storage: memoryStorage() })
+    expect(res.status).toBe(409)
+    expect(errorOf(res)).toMatch(/used by a draft/)
   })
 })
 
