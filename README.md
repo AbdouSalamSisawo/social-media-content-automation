@@ -331,7 +331,7 @@ The full plan, with progress and the risk register, is in [docs/roadmap.md](docs
 
 ## Acknowledgements
 
-This project began from the *Social Media Automation workflow using Motia* example in [patchy631/ai-engineering](https://github.com/patchy631/ai-engineering), which turned an article into a Twitter thread and a LinkedIn post with Firecrawl, an LLM and Typefully. It has since been rebuilt around a database-backed, review-first workflow with more source types, campaigns, a media library and approval-time publishing.
+This project began from the [`motia-content-creation`](https://github.com/patchy631/ai-engineering-hub/tree/main/motia-content-creation) example in [patchy631/ai-engineering-hub](https://github.com/patchy631/ai-engineering-hub), a Motia workflow that turned an article into a Twitter thread and a LinkedIn post with Firecrawl, an LLM and Typefully. It has since been rebuilt around a database-backed, review-first workflow with more source types, campaigns, a media library and approval-time publishing.
 
 ## License
 

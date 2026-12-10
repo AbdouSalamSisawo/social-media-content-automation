@@ -1,6 +1,6 @@
 # Technology Decision Records (ADRs)
 
-> **Document Status:** Phase 0 — Proposed Decisions (**Awaiting User Approval Before Phase 1**)
+> **Document Status:** Approved on 2026-12-09, when Phase 1 began. Individual records below keep the status they were written with; ADR-009 and ADR-010 describe the engine actually in use.
 
 ---
 

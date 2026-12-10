@@ -1,6 +1,6 @@
 # Architecture Assessment & Target Design
 
-> **Document Status:** Phase 0 — Source Inspection & Architecture Proposal (**Pending User Approval**)
+> **Document Status:** Accepted on 2026-12-09. Phases 1 and 2 are built on this design; §10.3 tracks the defects found in the re-audit. This is the original Phase 0 assessment, kept for its reasoning.
 > **Project:** `social-media-content-automation` (AI-Powered Social Media Content Automation & Publishing Studio)
 > **Foundation Reference:** [`motia-content-creation`](https://github.com/patchy631/ai-engineering-hub/tree/main/motia-content-creation)
 
