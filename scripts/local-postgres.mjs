@@ -25,6 +25,9 @@ const pg = new EmbeddedPostgres({
   user: 'postgres',
   password: 'postgres',
   persistent: true,
+  // Without these, initdb uses the OS code page (WIN1252 on Windows), which
+  // cannot store emoji or most non-Latin text.
+  initdbFlags: ['--encoding=UTF8', '--locale=C'],
   postgresFlags: ['-c', 'listen_addresses=127.0.0.1'],
   onLog: () => {},
 })
@@ -37,9 +40,17 @@ await pg.start()
 
 const client = pg.getPgClient()
 await client.connect()
-const exists = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [database])
+const existing = await client.query('SELECT pg_encoding_to_char(encoding) AS encoding FROM pg_database WHERE datname = $1', [database])
+if (!existing.rowCount) {
+  // From template0, so the database is UTF-8 even in a cluster made before UTF-8 was the default here.
+  await client.query(`CREATE DATABASE "${database.replace(/"/g, '""')}" TEMPLATE template0 ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C'`)
+} else if (existing.rows[0].encoding !== 'UTF8') {
+  console.warn(
+    `Warning: database "${database}" uses ${existing.rows[0].encoding}, which cannot store emoji or most non-Latin text.\n` +
+      `Set LOCAL_PG_DATABASE to a new name to get a UTF-8 database (then migrate and seed it), or drop "${database}" and restart.`,
+  )
+}
 await client.end()
-if (!exists.rowCount) await pg.createDatabase(database)
 
 console.log(`PostgreSQL is running on 127.0.0.1:${port}.`)
 console.log(`DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${port}/${database}`)

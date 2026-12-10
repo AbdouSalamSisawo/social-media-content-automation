@@ -9,6 +9,17 @@ const materials = new MaterialRepository(db)
 const media = new MediaAssetRepository(db)
 afterAll(() => db.close())
 
+describe('database encoding', () => {
+  it('stores emoji and non-Latin text unchanged', async () => {
+    const { encoding } = (await db.get<{ encoding: string }>(
+      'SELECT pg_encoding_to_char(encoding) AS encoding FROM pg_database WHERE datname = current_database()',
+    ))!
+    expect(encoding).toBe('UTF8')
+    const text = 'Ship it 🚀 · مرحبا · 你好 · Ñandú'
+    expect((await db.get<{ t: string }>('SELECT $1::text AS t', [text]))!.t).toBe(text)
+  })
+})
+
 describe('migrations', () => {
   it('are idempotent', async () => {
     expect(await runMigrations(db)).toEqual([])

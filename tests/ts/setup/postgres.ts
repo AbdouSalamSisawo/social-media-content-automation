@@ -42,6 +42,8 @@ export default async function setup(project: TestProject) {
       user: 'postgres',
       password: 'postgres',
       persistent: false,
+      // UTF-8 on every OS, as in production (initdb otherwise follows the OS code page).
+      initdbFlags: ['--encoding=UTF8', '--locale=C'],
       autoRehydrateSymlinks: true,
       onLog: () => undefined,
     })
