@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif">
+  <title>Social Media Content Studio: system architecture</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="980" fill="#f8fafc"/>
+
+  <!-- Title -->
+  <text x="60" y="64" font-size="30" font-weight="700" fill="#0f172a">System architecture</text>
+  <text x="60" y="98" font-size="17" fill="#64748b">One owner, one studio. The browser talks only to the Next.js server; everything else stays on loopback or behind it.</text>
+
+  <!-- Browser -->
+  <g filter="url(#shadow)">
+    <rect x="60" y="150" width="250" height="120" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+  </g>
+  <text x="85" y="190" font-size="20" font-weight="700" fill="#0f172a">Browser</text>
+  <text x="85" y="218" font-size="15" fill="#475569">The owner, signed in</text>
+  <text x="85" y="242" font-size="15" fill="#475569">HttpOnly session cookie</text>
+
+  <!-- Next.js studio -->
+  <g filter="url(#shadow)">
+    <rect x="390" y="140" width="400" height="200" rx="14" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  </g>
+  <rect x="390" y="140" width="400" height="46" rx="14" fill="#0f766e"/>
+  <rect x="390" y="170" width="400" height="16" fill="#0f766e"/>
+  <text x="414" y="171" font-size="19" font-weight="700" fill="#ffffff">Studio · Next.js 16 (apps/web)</text>
+  <text x="414" y="216" font-size="15" fill="#334155">• Pages and Server Actions</text>
+  <text x="414" y="242" font-size="15" fill="#334155">• Backend-for-frontend: holds the token,</text>
+  <text x="430" y="264" font-size="15" fill="#334155">calls the API with a bearer header</text>
+  <text x="414" y="290" font-size="15" fill="#334155">• Serves stored images after a session check</text>
+  <text x="414" y="322" font-size="14" fill="#64748b">127.0.0.1:3001</text>
+
+  <path d="M310 210 L384 210" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="318" y="198" font-size="13" fill="#64748b">HTTPS</text>
+
+  <!-- API on iii engine -->
+  <g filter="url(#shadow)">
+    <rect x="390" y="400" width="400" height="250" rx="14" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+  </g>
+  <rect x="390" y="400" width="400" height="46" rx="14" fill="#4f46e5"/>
+  <rect x="390" y="430" width="400" height="16" fill="#4f46e5"/>
+  <text x="414" y="431" font-size="19" font-weight="700" fill="#ffffff">API · Motia 1.0 on the iii engine</text>
+  <text x="414" y="476" font-size="15" font-weight="600" fill="#334155">TypeScript HTTP steps (steps/)</text>
+  <text x="414" y="502" font-size="15" fill="#334155">auth · campaigns · materials · drafts</text>
+  <text x="414" y="526" font-size="15" fill="#334155">media · overview · health</text>
+  <text x="414" y="560" font-size="15" font-weight="600" fill="#334155">Services (services/ts)</text>
+  <text x="414" y="586" font-size="15" fill="#334155">validation (Zod) · tenant scoping · audit log</text>
+  <text x="414" y="630" font-size="14" fill="#64748b">127.0.0.1:3111 · loopback only</text>
+
+  <path d="M590 340 L590 394" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="602" y="372" font-size="13" fill="#64748b">Authorization: Bearer</text>
+
+  <!-- Queues -->
+  <g filter="url(#shadow)">
+    <rect x="870" y="400" width="300" height="250" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+  </g>
+  <text x="894" y="440" font-size="19" font-weight="700" fill="#0f172a">Queues</text>
+  <text x="894" y="464" font-size="14" fill="#64748b">ids only · one consumer per topic</text>
+  <g font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="14" fill="#334155">
+    <rect x="894" y="484" width="252" height="30" rx="7" fill="#f1f5f9"/>
+    <text x="906" y="504">content.material.ingest</text>
+    <rect x="894" y="522" width="252" height="30" rx="7" fill="#f1f5f9"/>
+    <text x="906" y="542">content.generate.linkedin</text>
+    <rect x="894" y="560" width="252" height="30" rx="7" fill="#f1f5f9"/>
+    <text x="906" y="580">content.generate.x</text>
+    <rect x="894" y="598" width="252" height="30" rx="7" fill="#ecfdf5"/>
+    <text x="906" y="618">content.draft.approved</text>
+  </g>
+
+  <path d="M790 525 L864 525" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="800" y="512" font-size="13" fill="#64748b">enqueue</text>
+
+  <!-- Python workers -->
+  <g filter="url(#shadow)">
+    <rect x="1250" y="370" width="300" height="200" rx="14" fill="#ffffff" stroke="#ca8a04" stroke-width="2"/>
+  </g>
+  <rect x="1250" y="370" width="300" height="46" rx="14" fill="#ca8a04"/>
+  <rect x="1250" y="400" width="300" height="16" fill="#ca8a04"/>
+  <text x="1274" y="401" font-size="19" font-weight="700" fill="#ffffff">Python workers</text>
+  <text x="1274" y="446" font-size="15" font-weight="600" fill="#334155">ImportMaterial</text>
+  <text x="1274" y="470" font-size="14" fill="#475569">web pages · PDFs · YouTube captions</text>
+  <text x="1274" y="502" font-size="15" font-weight="600" fill="#334155">GenerateLinkedInDraft</text>
+  <text x="1274" y="526" font-size="15" font-weight="600" fill="#334155">GenerateXDraft</text>
+  <text x="1274" y="550" font-size="14" fill="#475569">grounded in the source text only</text>
+
+  <!-- TS sync worker -->
+  <g filter="url(#shadow)">
+    <rect x="1250" y="600" width="300" height="110" rx="14" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  </g>
+  <text x="1274" y="638" font-size="17" font-weight="700" fill="#0f172a">TypefullyDraftSync</text>
+  <text x="1274" y="664" font-size="14" fill="#475569">runs on approval: uploads images,</text>
+  <text x="1274" y="686" font-size="14" fill="#475569">creates or updates the draft</text>
+
+  <path d="M1170 500 L1244 470" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M1170 613 L1244 645" stroke="#0f766e" stroke-width="2" fill="none" marker-end="url(#arrow-teal)"/>
+
+  <!-- Data layer -->
+  <g filter="url(#shadow)">
+    <rect x="390" y="730" width="400" height="190" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+  </g>
+  <text x="414" y="770" font-size="19" font-weight="700" fill="#0f172a">PostgreSQL · system of record</text>
+  <text x="414" y="800" font-size="15" fill="#334155">campaigns · materials · drafts · media_assets</text>
+  <text x="414" y="824" font-size="15" fill="#334155">sessions · workflow_runs · audit_logs</text>
+  <text x="414" y="858" font-size="14" fill="#64748b">Composite (workspace_id, id) foreign keys</text>
+  <text x="414" y="880" font-size="14" fill="#64748b">isolate workspaces in the schema itself.</text>
+  <text x="414" y="902" font-size="14" fill="#64748b">Rows are claimed before work starts.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="870" y="730" width="300" height="190" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+  </g>
+  <text x="894" y="770" font-size="19" font-weight="700" fill="#0f172a">Media storage</text>
+  <text x="894" y="800" font-size="15" fill="#334155">Local disk, Cloudflare R2 or S3</text>
+  <text x="894" y="834" font-size="14" fill="#64748b">Type checked from the bytes</text>
+  <text x="894" y="856" font-size="14" fill="#64748b">Write-once originals</text>
+  <text x="894" y="878" font-size="14" fill="#64748b">SHA-256 de-duplication</text>
+
+  <path d="M590 650 L590 724" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M760 650 L900 724" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M1400 710 L1400 950 L590 950 L590 926" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6" fill="none" marker-end="url(#arrow)"/>
+  <text x="1190" y="942" font-size="13" fill="#64748b">workers load and claim rows by id</text>
+
+  <!-- External services -->
+  <g filter="url(#shadow)">
+    <rect x="1250" y="150" width="300" height="190" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+  </g>
+  <text x="1274" y="188" font-size="19" font-weight="700" fill="#0f172a">External services</text>
+  <text x="1274" y="218" font-size="15" fill="#334155">Firecrawl · web pages</text>
+  <text x="1274" y="244" font-size="15" fill="#334155">YouTube · captions</text>
+  <text x="1274" y="270" font-size="15" fill="#334155">OpenAI or local Ollama · drafts</text>
+  <text x="1274" y="296" font-size="15" fill="#334155">Typefully · approved drafts</text>
+  <text x="1274" y="322" font-size="13" fill="#64748b">each optional, set in .env</text>
+
+  <path d="M1400 370 L1400 346" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M1550 650 C 1590 600, 1590 330, 1554 300" stroke="#0f766e" stroke-width="2" fill="none" marker-end="url(#arrow-teal)"/>
+
+  <!-- Legend -->
+  <g font-size="14" fill="#475569">
+    <rect x="60" y="400" width="250" height="250" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="84" y="436" font-size="16" font-weight="700" fill="#0f172a">Principles</text>
+    <text x="84" y="468">Nothing is posted until</text>
+    <text x="84" y="488">you approve it.</text>
+    <text x="84" y="522">Drafts use only what the</text>
+    <text x="84" y="542">source says.</text>
+    <text x="84" y="576">A message delivered twice</text>
+    <text x="84" y="596">does nothing the second time.</text>
+    <text x="84" y="630" fill="#64748b">Secrets never reach the browser.</text>
+  </g>
+</svg>
