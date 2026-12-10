@@ -106,20 +106,20 @@ Each phase is structured around discrete, testable engineering milestones with d
 | 1 | 1.3 PostgreSQL schema and migrations | Done. Tenant isolation is enforced by composite foreign keys |
 | 1 | 1.4 Storage provider and auth | Done. Local and R2/S3 storage with byte-level type checks and write-once originals; owner sign-in with bearer sessions held by the BFF |
 | 1 | 1.5 Studio shell | Done |
-| 1 | 1.6 Logging, errors, tests | Mostly done: safe 500s with error ids, an import failure taxonomy, and 121 TS and 51 Python tests. Structured log levels are not wired to `LOG_LEVEL` yet |
+| 1 | 1.6 Logging, errors, tests | Mostly done: safe 500s with error ids, an import failure taxonomy, and 130 TS and 51 Python tests. Structured log levels are not wired to `LOG_LEVEL` yet |
 | 2 | 2.1 Campaign and content library | Done: campaigns, and a source library with search, filters, pages, moves between campaigns and retry |
 | 2 | 2.2 URL ingestion | Done: Firecrawl v2 with retryable and permanent errors, kept metadata. Image extraction is not done |
 | 2 | 2.3 Text and PDF ingestion | Done for text and PDFs with a text layer. OCR for scanned PDFs is open |
 | 2 | 2.4 YouTube ingestion | Done from published captions. Videos without captions fail clearly; transcribing their audio (Whisper) is open |
-| 2 | 2.5 Image uploads and media library | Not started. The storage provider and upload validation it needs are in place |
+| 2 | 2.5 Image uploads and media library | Done: JPEG/PNG/WebP uploads checked by their bytes, dimensions read from the headers, duplicates found by SHA-256, write-once originals, and a Media page with alt text, campaigns, reorder, archive and delete. Replacing an image in place is not done; upload a new one instead |
 | 5 | 5.4 Hybrid approval (review half) | Done early: edit, approve, reject and reopen drafts with revision checks. Autopilot is not started |
 | 3–7 | | Otherwise not started, apart from the AI usage log and idempotent draft generation already in place |
 
 ### Next actions, in order
 
-Done today from the earlier list: draft review (was 1), the source library (was 2) and retrying a failed import or draft (was 4).
+Done today from the earlier list: draft review (was 1), the source library (was 2), retrying a failed import or draft (was 4) and image uploads with the media library (2.5).
 
-1. **Image uploads and media library (2.5).** Reuse `validateUpload` and the storage provider: upload JPEG/PNG/WebP, read dimensions, keep originals immutable, and add a media page with reorder, alt text and archive. Serving local files to the browser needs a BFF route that checks the session.
+1. **Attach images to drafts.** The `drafts.media_asset_ids` column and the delete guard exist; the review page needs an image picker, and Typefully sync needs to upload the chosen images.
 2. **Send approved drafts to Typefully.** Today a draft is synced to Typefully as soon as it is generated. Sync on approval instead, so Typefully only ever holds approved text, and re-sync after an approved draft is edited.
 3. **OCR fallback for scanned PDFs (rest of 2.3)** and **Whisper for videos without captions (rest of 2.4)**. Both are slow and cost money, so both need the AI usage log and an explicit opt-in.
 4. **Phase 3 start: Brand Voice profiles** (CRUD plus "use this approved post as a style example"), fed into the generation prompts.
@@ -129,6 +129,6 @@ Done today from the earlier list: draft review (was 1), the source library (was 
 ### Verified on 2026-12-10
 
 - `npm run typecheck` and `npm run build:web` pass.
-- `npm test`: 121 TypeScript and 51 Python tests pass.
-- End to end on the pinned engine (iii 0.9.0, Motia 1.0.4-rc.1, PostgreSQL 17): sign-in; campaign create, list with filters, update, delete; a 24 MB PDF accepted as base64 JSON and imported by the Python worker; a YouTube playlist link refused; the source list with filters, moving a source between campaigns, draft edit and approval (including a stale-revision 409), and a retry that queued only the missing LinkedIn draft, which the Python worker then picked up. AI generation itself was not part of these runs because no AI provider was configured; the worker reported that clearly.
+- `npm test`: 130 TypeScript and 51 Python tests pass.
+- End to end on the pinned engine (iii 0.9.0, Motia 1.0.4-rc.1, PostgreSQL 17): sign-in; campaign create, list with filters, update, delete; a 24 MB PDF accepted as base64 JSON and imported by the Python worker; a YouTube playlist link refused; the source list with filters, moving a source between campaigns, draft edit and approval (including a stale-revision 409), and a retry that queued only the missing LinkedIn draft, which the Python worker then picked up; image upload (PNG, WebP, JPEG with EXIF), duplicate detection, a non-image refused, reorder, archive and delete, and the studio's image route returning the exact bytes with a CSP, a 304 on its ETag and a 404 once deleted. AI generation itself was not part of these runs because no AI provider was configured; the worker reported that clearly.
 

@@ -16,11 +16,12 @@ The backend runs on [Motia](https://www.npmjs.com/package/motia) 1.0 (on the iii
   - PDFs with a text layer, extracted with pypdf. The original file is kept.
   - YouTube videos, from their published captions.
 - **Source library**: search and filter every source, move it (with its drafts) between campaigns, and retry a failed import or draft.
+- **Media library**: upload JPEG, PNG and WebP images with alt text, file them under campaigns, reorder, archive and delete them. Files are checked by their bytes, not their names, and the same image is never stored twice.
 - **Drafts**: one LinkedIn post and/or one X thread per source, generated with OpenAI or a local Ollama model, and optionally saved as a Typefully draft.
 - **Review**: edit drafts in place (X threads post by post), then approve, reject or reopen them. Approval is blocked while a post is over the platform's length limit, and an edit made from an outdated copy is refused rather than overwriting newer text.
 - **Overview**: counts, recent sources, workflow activity, and which integrations are configured.
 
-Not built yet: the image and video studio, native publishing to LinkedIn, X, Facebook and Instagram, scheduling, and analytics.
+Not built yet: attaching images to drafts, the image and video studio, native publishing to LinkedIn, X, Facebook and Instagram, scheduling, and analytics.
 
 ## How it fits together
 
