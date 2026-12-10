@@ -1,131 +1,106 @@
-# Social Media Automation workflow using Motia
+# Social Media Content Studio
 
-A streamlined content generation agent built with [Motia](https://github.com/MotiaDev/motia) that transforms articles into engaging Twitter threads and LinkedIn posts using AI.
+A private, single-user studio that turns source material (web pages, notes, PDFs and YouTube videos) into social media drafts for LinkedIn and X. Drafts are written only from what the source says. Nothing is posted until you approve it.
 
-We use the following tech stack:
-- Motia as the unified backend framework
-- Firecrawl to scrape web content
-- Ollama for serving Deepseek-R1 locally
+The backend runs on [Motia](https://www.npmjs.com/package/motia) 1.0 (on the iii engine), with TypeScript steps for the API and Python steps for ingestion and AI generation. A Next.js app is the studio UI and the API's only client.
 
-## 🎯Overview
+> Status: Phase 2 (content ingestion and campaign library) is in progress. See [IMPLEMENTATION_PLAN.md §4](IMPLEMENTATION_PLAN.md#4-progress-and-next-actions-2026-12-10) for what is done and what comes next.
 
-**Workflow**
+## What works today
 
-Our workflow consists of 4 main steps:-
+- **Sign-in** for the workspace owner. Registration is disabled; the owner is created from the command line.
+- **Campaigns**: create, filter, edit, archive and delete campaigns, and file sources and drafts under them.
+- **Sources**:
+  - Web pages, imported with Firecrawl.
+  - Pasted text.
+  - PDFs with a text layer, extracted with pypdf. The original file is kept.
+  - YouTube videos, from their published captions.
+- **Drafts**: one LinkedIn post and/or one X thread per source, generated with OpenAI or a local Ollama model, flagged when an X post is over the limit, and optionally saved as a Typefully draft.
+- **Overview**: counts, recent sources, workflow activity, and which integrations are configured.
+
+Not built yet: reviewing and approving drafts in the studio, the image and video studio, native publishing to LinkedIn, X, Facebook and Instagram, scheduling, and analytics.
+
+## How it fits together
 
 ```
-API → Scrape → Generate → Schedule
+Browser ──► Next.js studio (apps/web, port 3001)
+              │  Server Actions; session token kept in an HttpOnly cookie
+              ▼
+            Motia API on the iii engine (port 3111, loopback only)
+              │  TypeScript steps: auth, campaigns, content, system
+              │  queues (IDs only) ──► Python steps: import, generate
+              ▼
+            PostgreSQL (system of record)    Media storage (local disk or R2/S3)
 ```
 
-1. **API**: Receives article URL via POST request
-2. **Scrape**: Extracts content using Firecrawl in markdown format
-3. **Generate**: Creates Twitter & LinkedIn content using Deepseek-R1
-4. **Schedule**: Saves content as drafts in Typefully for review
+- The browser never sees the API or the session token. The Next.js server holds the token and calls the API with `Authorization: Bearer`. The pinned engine cannot set cookies; [ADR-010](TECHNOLOGY_DECISIONS.md) explains why.
+- Every domain table carries `workspace_id`, and composite foreign keys stop a row from referencing another workspace's data at the database level.
+- Queue messages carry IDs only. Work is claimed in PostgreSQL before it starts, so a message delivered twice does not create a second draft or spend AI credits twice.
 
-## 🛠️ Setup
+## Requirements
 
-### Prerequisites
+| Tool | Version | Notes |
+| --- | --- | --- |
+| Node.js | 22.5 or newer | Developed on 24.x |
+| Python | 3.10 or newer | Developed on 3.12 |
+| PostgreSQL | 15 or newer | A free [Neon](https://neon.tech) branch works without installing anything |
+| iii engine | 0.9.0 (pinned) | Installed by `npm run setup:iii`; do not upgrade it (see [ADR-009](TECHNOLOGY_DECISIONS.md)) |
 
-- Node.js 18+
-- Python 3.x
-- API keys for:
-  - Firecrawl
-  - Typefully
+Optional, per feature: an OpenAI API key or a local [Ollama](https://ollama.com) (AI drafts), a Firecrawl API key (web pages), a Typefully API key (drafts in Typefully), and Cloudflare R2 or S3 credentials (production media storage).
 
-### Installation
-
-1. **Install Ollama:**
-   ```bash
-   # Setting up Ollama on linux
-   curl -fsSL https://ollama.com/install.sh | sh
-
-   # Pull the Deepseek-R1 model
-   ollama pull deepseek-r1
-   ```
-
-2. **Install project dependencies:**
-   ```bash
-   npm install or pnpm install
-   ```
-
-3. **Configure environment:**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your API keys
-   ```
-   or Create a `.env` file in the root directory with the following variables:
-   ```bash
-    FIRECRAWL_API_KEY=your_firecrawl_api_key
-    TYPEFULLY_API_KEY=your_typefully_api_key
-   ```
-
-4. **Start the development server:**
-   ```bash
-   npm run dev
-   ```
-
-## 🚀 Usage
-
-### Generate Content
-
-Send a POST request to trigger content generation:
+## Setup
 
 ```bash
-curl -X POST http://localhost:3000/generate-content \\
-  -H "Content-Type: application/json" \\
-  -d '{"url": "https://example.com/article"}'
+npm run setup              # npm install, Python venv + requirements, iii engine
+cp .env.example .env       # then set at least DATABASE_URL and ADMIN_EMAIL
+npm run db:test            # checks the database connection and version
+npm run db:migrate         # creates the schema
+npm run auth:seed          # creates the owner account (prompts for a password)
+npm run dev                # engine, workers and studio
 ```
 
-**Response:**
-```json
-{
-  "message": "Content generation started",
-  "requestId": "req_123456",
-  "url": "https://example.com/article",
-  "status": "processing"
-}
+Open http://127.0.0.1:3001 and sign in. `Ctrl+C` stops everything; if a run was killed abruptly, `npm run stop` cleans up processes that are still running.
+
+On Windows, allow `iii.exe` through the firewall only on private networks: the pinned engine binds its worker port (49134) on all interfaces and has no worker authentication.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the iii engine (which starts the Node and Python workers) and the studio. `-- --api-only` skips the studio |
+| `npm run stop` | Stops a dev stack left running |
+| `npm test` | TypeScript and Python test suites |
+| `npm run test:ts` / `npm run test:py` | One suite. Extra arguments go to vitest / pytest |
+| `npm run typecheck` | `tsc` for the backend and the studio |
+| `npm run build:web` | Production build of the studio |
+| `npm run db:migrate` | Applies new files in `migrations/` |
+| `npm run auth:reset-password -- <email>` | Sets a new password and signs out every session |
+
+The tests start a throwaway PostgreSQL ([embedded-postgres](https://www.npmjs.com/package/embedded-postgres)), so they need neither Docker nor a database of your own. Set `TEST_DATABASE_URL` to use an existing server instead.
+
+## Project layout
+
+```
+apps/web/            Next.js studio: pages, Server Actions, the API client (BFF)
+steps/               Motia steps: thin adapters that call services/
+  auth/  campaigns/  content/  system/
+services/ts/         TypeScript services: auth, campaigns, ingestion, storage, Typefully
+services/py/         Python services: import (Firecrawl, PDF, YouTube), AI generation
+contracts/           Queue topics shared by both languages (tests check both sides)
+migrations/          PostgreSQL schema, applied in order
+prompts/             Generation prompts
+scripts/             Setup, dev stack, migrations and account commands
+tests/ts/  tests/py/ Test suites
 ```
 
-### View Results
+## Configuration
 
-After processing completes:
-1. Visit [Typefully](https://typefully.com/drafts)
-2. Review your generated Twitter thread and LinkedIn post
-3. Edit if needed and publish!
+Everything is set in `.env`, which [.env.example](.env.example) documents. Secrets stay on the server, and the studio defines no `NEXT_PUBLIC_` variables. In production, `STORAGE_PROVIDER=local` is refused and `TOKEN_ENCRYPTION_KEY` is required.
 
-## 📁 Project Structure
+## Documentation
 
-```
-social-media-automation/
-├── steps/
-│   ├── api.step.py                   # API endpoint handler
-│   ├── scrape.step.py                # Firecrawl integration
-│   ├── generate-linkedin.step.py     # Ollama Linkedin generation
-│   ├── generate-twitter.step.py      # Ollama Twitter generation
-│   ├── schedule-twitter.step.ts      # Twitter Typefully scheduling
-│   └── schedule-linkedin.step.ts     # LinkedIn Typefully scheduling
-├── prompts/
-│   ├── twitter-prompt.txt   # Twitter generation prompt
-│   └── linkedin-prompt.txt  # LinkedIn generation prompt
-├── config/
-│   └── index.js             # Configuration management
-├── package.json
-├── motia-workbench.json
-├── requirements.txt
-└── README.md
-```
+- [ARCHITECTURE.md](ARCHITECTURE.md): target design, platform constraints, and the defect log from the re-audit.
+- [TECHNOLOGY_DECISIONS.md](TECHNOLOGY_DECISIONS.md): ADRs, including the Motia/iii version pin and engine constraints.
+- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md): phased roadmap, risk register, progress and next actions.
 
-## 🔍 Monitoring
-
-The Motia workbench provides an interactive UI where you can easily deb ug and monitor your flows as interactive diagrams. It runs automatically with the development server.
-
-## 📬 Stay Updated with Our Newsletter!
-**Get a FREE Data Science eBook** 📖 with 150+ essential lessons in Data Science when you subscribe to our newsletter! Stay in the loop with the latest tutorials, insights, and exclusive resources. [Subscribe now!](https://join.dailydoseofds.com)
-
-[![Daily Dose of Data Science Newsletter](https://github.com/patchy631/ai-engineering/blob/main/resources/join_ddods.png)](https://join.dailydoseofds.com)
-
----
-
-## Contribution
-
-Contributions are welcome! Please fork the repository and submit a pull request with your improvements. 
+This project started from the Motia content-creation example (Firecrawl → Ollama → Typefully) and has since been rebuilt around a database-backed, multi-source workflow.

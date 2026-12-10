@@ -175,6 +175,8 @@ Sections 1–9 were written on a different machine (`d:\social-media-content-aut
 | --- | --- | --- |
 | Node.js / npm | **Not installed** | Section 2 item 7 says Node `v24.12.0`. That was the other machine. |
 | Python | **Not installed** (only the Microsoft Store `python.exe` stub) | Section 2 item 7 says Python `3.12.6`. That was the other machine. |
+
+**Update 2026-12-10:** the development laptop now has Node.js `24.12.0`, Python `3.12.6` with the project `.venv`, and the pinned iii engine `0.9.0` in `.tools/iii/`. The full stack (engine, both workers, PostgreSQL 17 via embedded-postgres) ran end to end: sign-in, the campaign endpoints including `PATCH` and `DELETE`, and a 24 MB PDF sent as base64 JSON through the engine and imported by the Python worker.
 | Git, winget | Installed | |
 | FFmpeg, Ollama, Docker, PostgreSQL | Not installed | Expected; all are optional or arrive in later phases. |
 | `node_modules/`, `.venv/` | Absent | No code after `7a17c9e` has ever been installed, type-checked, tested or run on this machine. |
@@ -190,17 +192,22 @@ Sections 1–9 were written on a different machine (`d:\social-media-content-aut
 | --- | --- | --- |
 | 1 | `services/py/db.py` annotated a parameter as `string`. Importing the module raised `NameError`. | **Fixed** (`acec401`) |
 | 2 | `POST /api/auth/login` returned the raw session token in the JSON body as well as the HttpOnly cookie. | **Fixed** (`126e711`) |
-| 3 | Typefully v2 endpoint and payload shape were invalid (see 10.2). | Open: rewrite in the publishing phase |
-| 4 | ADR-002 **rejects** SQLite, but `.env.example`, `services/ts/db/client.ts` and `services/py/db.py` all default to SQLite. Running two SQL dialects blocks `FOR UPDATE SKIP LOCKED`, which the publishing queue design in Section 5 depends on. | Open: decision needed (ADR-002 addendum) |
+| 3 | Typefully v2 endpoint and payload shape were invalid (see 10.2). | **Fixed**: `services/ts/integrations/typefully.ts` calls `/v2/social-sets/{id}/drafts` with `platforms`, tested against recorded shapes |
+| 4 | ADR-002 **rejects** SQLite, but `.env.example`, `services/ts/db/client.ts` and `services/py/db.py` all default to SQLite. Running two SQL dialects blocks `FOR UPDATE SKIP LOCKED`, which the publishing queue design in Section 5 depends on. | **Fixed**: PostgreSQL only (`037db64`) |
 | 5 | `contracts/events.schema.json` is described as the shared contract, but nothing validates against it. The Pydantic models and Zod schemas are maintained separately and can drift apart. `jsonschema` is installed but never used. | Resolved: replaced by `contracts/topics.json`, which TS and Python tests both check against |
 | 6 | `config/index.js` is dead code that nothing imports. It duplicates `services/ts/config.ts` and `services/py/config.py`. | Resolved: removed |
-| 7 | `scripts/migrate.mjs` and `scripts/seed-admin.mjs` run `tsx -e` with top-level `await`, but `tsconfig.json` targets CommonJS. This is likely to fail; it has never been run. | Open: verify after install |
-| 8 | Password reset generates a token but cannot deliver it: there is no email provider and the token is only returned when `NODE_ENV=test`. Password recovery does not yet work for a real user. | Open: add a CLI reset command, with optional SMTP |
-| 9 | `checkRateLimit` keeps an in-memory map that is never pruned, and it is per-process, so separate Motia workers do not share limits. | Open: acceptable for single-user; revisit in hardening |
-| 10 | The generation steps do not save drafts to the database, do not apply grounding or Brand Voice, and do not log AI usage. Generated content exists only in Typefully, or nowhere when Typefully is not configured. | Open: AI orchestration phase |
-| 11 | No `tests/` directory exists, although `vitest.config.ts` and `scripts/run-python-tests.mjs` point at one. **There are no automated tests.** | Open |
-| 12 | `README.md` is still the original tutorial README. It describes Ollama/DeepSeek-R1 generation that the code does not perform and a Unix-only setup. | Open: rewrite once setup is verified |
-| 13 | Python and TypeScript both open SQLite (`sqlite3` and `node:sqlite`). WAL mode makes this workable for development, but `node:sqlite` needs Node ≥ 22.5. | Open: depends on the decision on defect 4 |
+| 7 | `scripts/migrate.mjs` and `scripts/seed-admin.mjs` run `tsx -e` with top-level `await`, but `tsconfig.json` targets CommonJS. This is likely to fail; it has never been run. | **Fixed**: replaced by ESM TypeScript scripts (`scripts/migrate.ts`, `scripts/seed-admin.ts`) |
+| 8 | Password reset generates a token but cannot deliver it: there is no email provider and the token is only returned when `NODE_ENV=test`. Password recovery does not yet work for a real user. | **Partly fixed**: `npm run auth:reset-password` works for the owner. Email delivery (SMTP) is still open |
+| 9 | `checkRateLimit` keeps an in-memory map that is never pruned, and it is per-process, so separate Motia workers do not share limits. | **Partly fixed**: `RateLimiter` prunes and caps its keys. Still per process; acceptable for single-user, revisit in hardening |
+| 10 | The generation steps do not save drafts to the database, do not apply grounding or Brand Voice, and do not log AI usage. Generated content exists only in Typefully, or nowhere when Typefully is not configured. | **Partly fixed**: drafts are saved idempotently and AI usage is logged. Grounding and Brand Voice remain for Phase 3 |
+| 11 | No `tests/` directory exists, although `vitest.config.ts` and `scripts/run-python-tests.mjs` point at one. **There are no automated tests.** | **Fixed**: 100 TypeScript and 51 Python tests on 2026-12-10, against a throwaway PostgreSQL |
+| 12 | `README.md` is still the original tutorial README. It describes Ollama/DeepSeek-R1 generation that the code does not perform and a Unix-only setup. | **Fixed**: rewritten on 2026-12-10 after an end-to-end run on this machine |
+| 13 | Python and TypeScript both open SQLite (`sqlite3` and `node:sqlite`). WAL mode makes this workable for development, but `node:sqlite` needs Node ≥ 22.5. | **Fixed** with defect 4 |
+| 14 | `.gitignore` matched `storage/` and `public` anywhere, so `services/ts/storage/` was never committed and `apps/web/public` would have been ignored. | **Fixed** (`b569b0c`) |
+| 15 | The Python storage reader checked paths with a string prefix, so a key resolving to a sibling such as `storage-evil/` passed. | **Fixed** (`d7596d4`) |
+| 16 | `node-postgres` parsed `DATE` columns as local midnight, which serialised as the previous day in UTC+8. Campaign dates would have shifted by one day. | **Fixed** (`e0fb8e4`) |
+| 17 | `npm run setup:iii` failed under Git Bash: the `tar` on PATH is GNU tar, which treats `C:` as a remote host. | **Fixed** (`911073d`) |
+| 18 | `iii-config.yaml` refers to a `SECURITY.md` that does not exist. | Open: write it in Phase 7, or sooner if the repo is shared |
 
 ### 10.4 What still holds
 

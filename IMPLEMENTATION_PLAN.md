@@ -1,6 +1,6 @@
 # Implementation Plan & Risk Register
 
-> **Document Status:** Phase 0 — Proposed Plan (**Awaiting User Approval Before Phase 1**)
+> **Document Status:** In progress. Phase 1 began after the ADR-009 approval on 2026-12-09. Progress and next actions are in [§4](#4-progress-and-next-actions-2026-12-10).
 
 ---
 
@@ -92,3 +92,40 @@ Each phase is structured around discrete, testable engineering milestones with d
 | **Motia upstream moved to iii; npm package quiet since 2026-03** | High | The framework the charter requires may change again or stop receiving fixes. | Keep steps as thin adapters over `services/`, run the spike before committing to a version, and record the fallback rule in ADR-009. |
 | **Earlier Phase 1 code was never executed** | High | More defects like `acec401` are likely. | Make tests and a type-check pass on the existing code the first Phase 1 milestone. |
 | **Typefully v2 contract mismatch** | Medium | Every Typefully draft request would fail. | Rewrite against `/v2/social-sets/{id}/drafts` with `platforms`, with tests against recorded fixtures. |
+
+---
+
+## 4. Progress and Next Actions (2026-12-10)
+
+### Where each phase stands
+
+| Phase | Item | Status |
+| --- | --- | --- |
+| 1 | 1.1 Repository defects | Done. See the defect log in ARCHITECTURE §10.3 |
+| 1 | 1.2 Workspace structure | Done |
+| 1 | 1.3 PostgreSQL schema and migrations | Done. Tenant isolation is enforced by composite foreign keys |
+| 1 | 1.4 Storage provider and auth | Done. Local and R2/S3 storage with byte-level type checks and write-once originals; owner sign-in with bearer sessions held by the BFF |
+| 1 | 1.5 Studio shell | Done |
+| 1 | 1.6 Logging, errors, tests | Mostly done: safe 500s with error ids, an import failure taxonomy, and 100 TS and 51 Python tests. Structured log levels are not wired to `LOG_LEVEL` yet |
+| 2 | 2.1 Campaign and content library | Campaigns done (API and UI). A library of all sources (search and filters across materials) is next |
+| 2 | 2.2 URL ingestion | Done: Firecrawl v2 with retryable and permanent errors, kept metadata. Image extraction is not done |
+| 2 | 2.3 Text and PDF ingestion | Done for text and PDFs with a text layer. OCR for scanned PDFs is open |
+| 2 | 2.4 YouTube ingestion | Done from published captions. Videos without captions fail clearly; transcribing their audio (Whisper) is open |
+| 2 | 2.5 Image uploads and media library | Not started. The storage provider and upload validation it needs are in place |
+| 3–7 | | Not started, apart from the AI usage log and idempotent draft generation already in place |
+
+### Next actions, in order
+
+1. **Draft review in the studio.** Generated drafts are `awaiting_approval`, but the studio cannot approve, reject or edit them yet. Add `PATCH /api/drafts/:id` (edit body or thread, approve, reject, with revision bump and audit) and controls on the material page. This unblocks every later publishing step.
+2. **Source library (finishes 2.1).** A `/materials` page listing every source with search and filters for type, status and campaign, using the existing `MaterialRepository.list`, plus moving a source into or out of a campaign.
+3. **Image uploads and media library (2.5).** Reuse `validateUpload` and the storage provider: upload JPEG/PNG/WebP, read dimensions, keep originals immutable, and add a media page with reorder, alt text and archive.
+4. **Retry a failed import** from the material page, without creating a new material. The importer already reclaims `failed` rows.
+5. **OCR fallback for scanned PDFs (rest of 2.3)** and **Whisper for videos without captions (rest of 2.4)**. Both are slow and cost money, so both need the AI usage log and an explicit opt-in.
+6. **`SECURITY.md`** (defect 18): document the loopback-only API, the engine's worker port, token handling and how to report issues.
+
+### Verified on 2026-12-10
+
+- `npm run typecheck` and `npm run build:web` pass.
+- `npm test`: 100 TypeScript and 51 Python tests pass.
+- End to end on the pinned engine (iii 0.9.0, Motia 1.0.4-rc.1, PostgreSQL 17): sign-in; campaign create, list with filters, update, delete; a 24 MB PDF accepted as base64 JSON and imported by the Python worker; a YouTube playlist link refused. AI generation was not part of this run because no AI provider was configured.
+
