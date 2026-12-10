@@ -156,3 +156,18 @@ export interface MaterialList {
   page: number
   pageSize: number
 }
+
+export interface MediaAsset {
+  id: string
+  campaign_id: string | null
+  file_name: string
+  mime_type: string
+  byte_size: number
+  width: number | null
+  height: number | null
+  alt_text: string
+  is_ai_generated: boolean
+  sort_order: number
+  status: 'active' | 'archived'
+  created_at: string
+}

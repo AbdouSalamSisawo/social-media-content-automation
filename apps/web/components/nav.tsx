@@ -8,6 +8,7 @@ const ITEMS = [
   { href: '/', label: 'Overview' },
   { href: '/campaigns', label: 'Campaigns' },
   { href: '/materials', label: 'Sources' },
+  { href: '/media', label: 'Media' },
   { href: '/create', label: 'Create' },
 ]
 

@@ -13,6 +13,8 @@ import type { SessionUser } from '@/lib/types'
 
 export interface FormState {
   error?: string
+  /** A success message to show, for forms that stay on the page. */
+  notice?: string
   fieldErrors?: Record<string, string>
   /** Submitted values, sent back so a failed submit does not clear the form. */
   values?: Record<string, string | string[]>
@@ -229,4 +231,68 @@ export async function moveMaterial(materialId: string, _prev: ReviewState, form:
   if (!res.ok) return { error: res.error }
   revalidatePath(`/materials/${materialId}`)
   return {}
+}
+
+// --- Media ---
+
+const MEDIA_ID = /^med_[0-9a-f]{20}$/
+
+export async function uploadImage(_prev: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file')
+  const values = { altText: text(form, 'altText'), campaignId: text(form, 'campaignId') }
+  if (!(file instanceof File) || file.size === 0) return { fieldErrors: { file: 'Choose an image.' }, values }
+  const maxMb = Number.parseInt(process.env.MAX_IMAGE_UPLOAD_MB ?? '', 10) || 25
+  if (file.size > maxMb * 1024 * 1024) return { fieldErrors: { file: `The image is larger than the ${maxMb} MB limit.` }, values }
+
+  const res = await apiRequest<{ duplicate: boolean }>('/api/media', {
+    method: 'POST',
+    body: {
+      fileName: file.name || 'image',
+      // The API checks the real type from the bytes; the browser's type is not trusted.
+      contentBase64: Buffer.from(await file.arrayBuffer()).toString('base64'),
+      altText: values.altText || undefined,
+      campaignId: values.campaignId || undefined,
+    },
+    timeoutMs: 120_000,
+  })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) return { error: res.issues?.[0]?.message ?? res.error, values }
+  revalidatePath('/media')
+  return { notice: res.data.duplicate ? 'This image is already in the library.' : 'Image uploaded.' }
+}
+
+export async function updateMediaAsset(id: string, _prev: ReviewState, form: FormData): Promise<ReviewState> {
+  if (!MEDIA_ID.test(id)) return { error: 'This image is not valid.' }
+  const res = await apiRequest(`/api/media/${id}`, {
+    method: 'PATCH',
+    body: { altText: text(form, 'altText'), campaignId: text(form, 'campaignId') || null },
+  })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) return { error: res.issues?.[0]?.message ?? res.error }
+  revalidatePath('/media')
+  return {}
+}
+
+export async function setMediaStatus(id: string, status: 'active' | 'archived'): Promise<void> {
+  if (!MEDIA_ID.test(id)) return
+  const res = await apiRequest(`/api/media/${id}`, { method: 'PATCH', body: { status } })
+  if (res.status === 401) redirect('/login')
+  revalidatePath('/media')
+}
+
+export async function reorderMediaAssets(ids: string[]): Promise<ReviewState> {
+  if (!ids.length || !ids.every((id) => MEDIA_ID.test(id))) return { error: 'The order is not valid.' }
+  const res = await apiRequest('/api/media/reorder', { method: 'POST', body: { ids } })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) return { error: res.error }
+  revalidatePath('/media')
+  return {}
+}
+
+export async function deleteMediaAsset(id: string): Promise<void> {
+  if (!MEDIA_ID.test(id)) return
+  const res = await apiRequest(`/api/media/${id}`, { method: 'DELETE', body: {} })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) redirect(`/media?error=${encodeURIComponent(res.error)}`)
+  revalidatePath('/media')
 }
