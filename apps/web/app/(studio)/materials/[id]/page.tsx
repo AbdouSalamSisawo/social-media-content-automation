@@ -6,7 +6,8 @@ import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader } from '@/compon
 import { apiRequest } from '@/lib/api'
 import { approvalStatus, formatDateTime, materialStatus, platformName, runStatus, stepLabel } from '@/lib/format'
 import { requireSession } from '@/lib/session'
-import type { CampaignList, Draft, MaterialProgress } from '@/lib/types'
+import type { CampaignList, Draft, MaterialProgress, MediaAsset } from '@/lib/types'
+import { DraftImages } from './draft-images'
 import { DraftReview } from './draft-review'
 import { SourceActions } from './source-actions'
 
@@ -22,9 +23,10 @@ const SOURCE_LABEL: Record<string, string> = {
 export default async function MaterialPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await requireSession()
-  const [res, campaignList] = await Promise.all([
+  const [res, campaignList, activeMedia] = await Promise.all([
     apiRequest<MaterialProgress>(`/api/materials/${encodeURIComponent(id)}`),
     apiRequest<CampaignList>('/api/campaigns'),
+    apiRequest<{ assets: MediaAsset[] }>('/api/media'),
   ])
   if (!res.ok && res.status === 404) notFound()
   if (!res.ok) {
@@ -37,6 +39,15 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
   }
 
   const { material, drafts, runs } = res.data
+
+  // Attached images may have been archived since; load those only when needed.
+  const library = activeMedia.ok ? activeMedia.data.assets : []
+  const known = new Map(library.map((a) => [a.id, a]))
+  if (drafts.some((d) => d.media_asset_ids.some((m) => !known.has(m)))) {
+    const archived = await apiRequest<{ assets: MediaAsset[] }>('/api/media?status=archived')
+    if (archived.ok) for (const a of archived.data.assets) known.set(a.id, a)
+  }
+  const media: Media = { library, known }
   const status = materialStatus[material.status] ?? { label: material.status, tone: 'neutral' as const }
   const requested = material.requested_platforms ?? []
   const working =
@@ -117,7 +128,7 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
               </EmptyState>
             </Card>
           ) : (
-            drafts.map((draft) => <DraftCard key={draft.id} draft={draft} materialId={material.id} canEdit={canEdit} />)
+            drafts.map((draft) => <DraftCard key={draft.id} draft={draft} materialId={material.id} canEdit={canEdit} media={media} />)
           )}
         </div>
 
@@ -153,7 +164,12 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
   )
 }
 
-function DraftCard({ draft, materialId, canEdit }: { draft: Draft; materialId: string; canEdit: boolean }) {
+interface Media {
+  library: MediaAsset[]
+  known: Map<string, MediaAsset>
+}
+
+function DraftCard({ draft, materialId, canEdit, media }: { draft: Draft; materialId: string; canEdit: boolean; media: Media }) {
   const approval = approvalStatus[draft.approval_status] ?? { label: draft.approval_status, tone: 'neutral' as const }
 
   return (
@@ -186,7 +202,17 @@ function DraftCard({ draft, materialId, canEdit }: { draft: Draft; materialId: s
 
         {draft.generation_status === 'generated' && (
           // Keyed by revision: after a save the page re-renders with fresh text and the editor closes.
-          <DraftReview key={`${draft.id}-${draft.revision}`} draft={draft} materialId={materialId} canEdit={canEdit} />
+          <>
+            <DraftReview key={`${draft.id}-${draft.revision}`} draft={draft} materialId={materialId} canEdit={canEdit} />
+            <DraftImages
+              key={`${draft.id}-${draft.revision}-images`}
+              draft={draft}
+              materialId={materialId}
+              library={media.library}
+              attached={draft.media_asset_ids.map((m) => media.known.get(m) ?? null)}
+              canEdit={canEdit}
+            />
+          </>
         )}
 
         <TypefullyStatus draft={draft} />

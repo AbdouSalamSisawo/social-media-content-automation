@@ -63,6 +63,8 @@ export interface Draft {
   provider: string | null
   model: string | null
   revision: number
+  /** Images to post with the draft, in order. */
+  media_asset_ids: string[]
   typefully: { status: string; private_url?: string | null; error?: string; safe_to_retry?: boolean } | null
   created_at: string
 }

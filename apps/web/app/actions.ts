@@ -188,8 +188,9 @@ export interface ReviewState {
 }
 
 const DRAFT_ID = /^drf_[0-9a-f]{20}$/
+const MEDIA_ID = /^med_[0-9a-f]{20}$/
 const MATERIAL_ID = /^mat_[0-9a-f]{20}$/
-const REVIEW_ACTIONS = new Set(['edit', 'approve', 'reject', 'reopen'])
+const REVIEW_ACTIONS = new Set(['edit', 'approve', 'reject', 'reopen', 'media'])
 
 export async function reviewDraft(draftId: string, materialId: string, _prev: ReviewState, form: FormData): Promise<ReviewState> {
   const action = text(form, 'action')
@@ -204,6 +205,7 @@ export async function reviewDraft(draftId: string, materialId: string, _prev: Re
     else body.body = text(form, 'body')
   }
   if (action === 'reject' && text(form, 'reason')) body.reason = text(form, 'reason')
+  if (action === 'media') body.mediaIds = form.getAll('mediaId').map(String)
 
   const res = await apiRequest(`/api/drafts/${draftId}`, { method: 'PATCH', body })
   if (res.status === 401) redirect('/login')
@@ -235,7 +237,6 @@ export async function moveMaterial(materialId: string, _prev: ReviewState, form:
 
 // --- Media ---
 
-const MEDIA_ID = /^med_[0-9a-f]{20}$/
 
 export async function uploadImage(_prev: FormState, form: FormData): Promise<FormState> {
   const file = form.get('file')

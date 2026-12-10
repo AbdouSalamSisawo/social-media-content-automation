@@ -1,0 +1,229 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { reviewDraft, type ReviewState } from "../../../actions";
+import { Alert, Badge, Button, cx } from "@/components/ui";
+import type { Draft, MediaAsset } from "@/lib/types";
+
+// The same limits as services/ts/content/drafts.ts.
+const MAX_IMAGES: Record<string, number> = {
+  x: 4,
+  linkedin: 20,
+  facebook: 10,
+  instagram: 10,
+};
+
+type Image = Pick<MediaAsset, "id" | "file_name" | "alt_text" | "status">;
+
+/** The images posted with a draft, and a picker to choose them from the media library. */
+export function DraftImages({
+  draft,
+  materialId,
+  library,
+  attached,
+  canEdit,
+}: {
+  draft: Draft;
+  materialId: string;
+  /** Active images, in library order. */
+  library: Image[];
+  /** The draft's images in posting order; null where an image could not be loaded. */
+  attached: Array<Image | null>;
+  canEdit: boolean;
+}) {
+  const [state, action, pending] = useActionState<ReviewState, FormData>(
+    reviewDraft.bind(null, draft.id, materialId),
+    {},
+  );
+  const [picking, setPicking] = useState(false);
+  const [selected, setSelected] = useState<string[]>(draft.media_asset_ids);
+  const max = MAX_IMAGES[draft.platform] ?? 4;
+  const byId = new Map(
+    [...attached.filter((a): a is Image => a !== null), ...library].map((a) => [
+      a.id,
+      a,
+    ]),
+  );
+  const editable = canEdit && draft.approval_status !== "archived";
+
+  const toggle = (id: string) =>
+    setSelected((s) =>
+      s.includes(id)
+        ? s.filter((x) => x !== id)
+        : s.length < max
+          ? [...s, id]
+          : s,
+    );
+  const move = (i: number, by: -1 | 1) =>
+    setSelected((s) => {
+      const next = [...s];
+      next.splice(i + by, 0, ...next.splice(i, 1));
+      return next;
+    });
+
+  if (!picking) {
+    if (!attached.length && !editable) return null;
+    return (
+      <section aria-label="Images" className="space-y-2">
+        {attached.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {draft.media_asset_ids.map((id, i) => {
+              const img = attached[i];
+              return (
+                <li key={id} className="w-24">
+                  <Thumb id={id} alt={img?.alt_text ?? ""} />
+                  {img && !img.alt_text && (
+                    <Badge tone="warning">No alt text</Badge>
+                  )}
+                  {img?.status === "archived" && <Badge>Archived</Badge>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {state.error && <Alert>{state.error}</Alert>}
+        {editable && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setPicking(true)}
+          >
+            {attached.length ? "Change images" : "Add images"}
+          </Button>
+        )}
+      </section>
+    );
+  }
+
+  const available = library.filter((a) => !selected.includes(a.id));
+  return (
+    <form
+      action={action}
+      className="space-y-3 rounded-lg border border-line p-3"
+    >
+      <input type="hidden" name="revision" value={draft.revision} />
+      {selected.map((id) => (
+        <input key={id} type="hidden" name="mediaId" value={id} />
+      ))}
+      <div className="flex items-baseline justify-between">
+        <p className="text-sm font-medium text-ink">Images to post</p>
+        <p className="text-xs text-muted tabular-nums">
+          {selected.length}/{max}
+          {draft.platform === "x" && " · posted with the first post"}
+        </p>
+      </div>
+      {state.error && <Alert>{state.error}</Alert>}
+
+      {selected.length === 0 ? (
+        <p className="text-xs text-muted">
+          None chosen. Pick from your library below.
+        </p>
+      ) : (
+        <ol className="flex flex-wrap gap-2">
+          {selected.map((id, i) => (
+            <li key={id} className="w-24 space-y-1">
+              <Thumb id={id} alt={byId.get(id)?.alt_text ?? ""} />
+              <div className="flex justify-between text-xs">
+                <button
+                  type="button"
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                  aria-label="Move earlier"
+                  className="px-1 text-muted hover:text-ink disabled:opacity-30"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggle(id)}
+                  className="text-muted hover:text-danger"
+                >
+                  Remove
+                </button>
+                <button
+                  type="button"
+                  disabled={i === selected.length - 1}
+                  onClick={() => move(i, 1)}
+                  aria-label="Move later"
+                  className="px-1 text-muted hover:text-ink disabled:opacity-30"
+                >
+                  →
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="border-t border-line pt-3">
+        <p className="mb-2 text-xs font-medium text-muted">Library</p>
+        {library.length === 0 ? (
+          <p className="text-xs text-muted">
+            Your media library is empty.{" "}
+            <Link href="/media" className="text-accent hover:underline">
+              Upload images
+            </Link>
+          </p>
+        ) : available.length === 0 ? (
+          <p className="text-xs text-muted">Every library image is chosen.</p>
+        ) : (
+          <ul className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2 overflow-y-auto">
+            {available.map((img) => (
+              <li key={img.id}>
+                <button
+                  type="button"
+                  disabled={selected.length >= max}
+                  onClick={() => toggle(img.id)}
+                  title={img.alt_text || img.file_name}
+                  className="block w-full rounded-lg ring-accent hover:ring-2 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Thumb
+                    id={img.id}
+                    alt={`Add ${img.alt_text || img.file_name}`}
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <Button type="submit" name="action" value="media" disabled={pending}>
+          {pending ? "Saving…" : "Save images"}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={pending}
+          onClick={() => {
+            setSelected(draft.media_asset_ids);
+            setPicking(false);
+          }}
+        >
+          Cancel
+        </Button>
+        {draft.approval_status === "approved" && (
+          <p className="text-xs text-muted">
+            Saving sends the draft back for approval.
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function Thumb({ id, alt }: { id: string; alt: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- served by our own session-checked route
+    <img
+      src={`/media-file/${id}`}
+      alt={alt}
+      loading="lazy"
+      className={cx(
+        "aspect-square w-full rounded-lg border border-line bg-sunken object-cover",
+      )}
+    />
+  );
+}
