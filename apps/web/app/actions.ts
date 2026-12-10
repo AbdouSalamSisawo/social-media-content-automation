@@ -209,3 +209,24 @@ export async function reviewDraft(draftId: string, materialId: string, _prev: Re
   revalidatePath(`/materials/${materialId}`)
   return {}
 }
+
+// --- Sources ---
+
+export async function retryMaterial(materialId: string, _prev: ReviewState): Promise<ReviewState> {
+  if (!MATERIAL_ID.test(materialId)) return { error: 'This source is not valid.' }
+  const res = await apiRequest(`/api/materials/${materialId}/retry`, { method: 'POST', body: {} })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) return { error: res.error }
+  revalidatePath(`/materials/${materialId}`)
+  return {}
+}
+
+export async function moveMaterial(materialId: string, _prev: ReviewState, form: FormData): Promise<ReviewState> {
+  if (!MATERIAL_ID.test(materialId)) return { error: 'This source is not valid.' }
+  const campaignId = text(form, 'campaignId') || null
+  const res = await apiRequest(`/api/materials/${materialId}`, { method: 'PATCH', body: { campaignId } })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) return { error: res.error }
+  revalidatePath(`/materials/${materialId}`)
+  return {}
+}

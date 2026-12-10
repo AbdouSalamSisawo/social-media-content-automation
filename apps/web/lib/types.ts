@@ -70,6 +70,7 @@ export interface Draft {
 export interface MaterialProgress {
   material: {
     id: string
+    campaign_id: string | null
     source_type: string
     title: string
     source_url: string | null
@@ -135,4 +136,23 @@ export interface CampaignDetail {
     generation_status: Draft['generation_status']
     updated_at: string
   }>
+}
+
+export interface MaterialList {
+  materials: Array<{
+    id: string
+    source_type: string
+    title: string
+    source_url: string | null
+    status: MaterialStatus
+    error_message: string | null
+    campaign_id: string | null
+    campaign_title: string | null
+    draft_count: number
+    awaiting_approval_count: number
+    created_at: string
+  }>
+  total: number
+  page: number
+  pageSize: number
 }

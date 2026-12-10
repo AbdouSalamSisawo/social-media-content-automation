@@ -6,8 +6,9 @@ import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader } from '@/compon
 import { apiRequest } from '@/lib/api'
 import { approvalStatus, formatDateTime, materialStatus, platformName, runStatus, stepLabel } from '@/lib/format'
 import { requireSession } from '@/lib/session'
-import type { Draft, MaterialProgress } from '@/lib/types'
+import type { CampaignList, Draft, MaterialProgress } from '@/lib/types'
 import { DraftReview } from './draft-review'
+import { SourceActions } from './source-actions'
 
 export const metadata: Metadata = { title: 'Material' }
 
@@ -21,7 +22,10 @@ const SOURCE_LABEL: Record<string, string> = {
 export default async function MaterialPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await requireSession()
-  const res = await apiRequest<MaterialProgress>(`/api/materials/${encodeURIComponent(id)}`)
+  const [res, campaignList] = await Promise.all([
+    apiRequest<MaterialProgress>(`/api/materials/${encodeURIComponent(id)}`),
+    apiRequest<CampaignList>('/api/campaigns'),
+  ])
   if (!res.ok && res.status === 404) notFound()
   if (!res.ok) {
     return (
@@ -42,6 +46,21 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
     (material.status === 'ready' &&
       requested.some((p) => !drafts.some((d) => d.platform === p)) &&
       !runs.some((r) => r.status === 'failed'))
+
+  const canEdit = user.role !== 'viewer'
+  const importable = ['url', 'pdf', 'youtube'].includes(material.source_type)
+  const draftsToRetry =
+    material.status === 'ready' &&
+    !working &&
+    requested.some((p) => {
+      const d = drafts.find((x) => x.platform === p)
+      return !d || d.generation_status === 'failed'
+    })
+  const retryLabel =
+    material.status === 'failed' && importable ? 'Try the import again' : draftsToRetry ? 'Retry failed drafts' : null
+  const campaigns = (campaignList.ok ? campaignList.data.campaigns : [])
+    .filter((c) => c.status !== 'archived' || c.id === material.campaign_id)
+    .map((c) => ({ id: c.id, title: c.title }))
 
   return (
     <>
@@ -80,10 +99,11 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
         <div className="mb-6">
           <Alert title="The source could not be imported">
             {material.error_message ?? 'Unknown error.'}{' '}
+            {importable && canEdit ? 'If the cause was temporary, try the import again. Otherwise ' : ''}
             <Link href="/create" className="underline">
-              Try again
-            </Link>{' '}
-            {material.source_type === 'url' ? 'or paste the text instead.' : 'or use another source.'}
+              add the source another way
+            </Link>
+            {material.source_type === 'url' ? ', for example by pasting the text.' : '.'}
           </Alert>
         </div>
       )}
@@ -97,32 +117,37 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
               </EmptyState>
             </Card>
           ) : (
-            drafts.map((draft) => <DraftCard key={draft.id} draft={draft} materialId={material.id} canEdit={user.role !== 'viewer'} />)
+            drafts.map((draft) => <DraftCard key={draft.id} draft={draft} materialId={material.id} canEdit={canEdit} />)
           )}
         </div>
 
-        <Card className="self-start">
-          <CardHeader title="Progress" />
-          {runs.length === 0 ? (
-            <EmptyState title="No steps yet" />
-          ) : (
-            <ol className="divide-y divide-line">
-              {runs.map((run, i) => {
-                const s = runStatus[run.status] ?? { label: run.status, tone: 'neutral' as const }
-                return (
-                  <li key={i} className="px-5 py-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm text-ink">{stepLabel(run.step_name)}</p>
-                      <Badge tone={s.tone}>{s.label}</Badge>
-                    </div>
-                    <p className="mt-0.5 text-xs text-muted">{run.message}</p>
-                    {run.error_message && <p className="mt-1 text-xs text-danger">{run.error_message}</p>}
-                  </li>
-                )
-              })}
-            </ol>
+        <div className="space-y-6 self-start">
+          {canEdit && (
+            <SourceActions materialId={material.id} campaignId={material.campaign_id} campaigns={campaigns} retryLabel={retryLabel} />
           )}
-        </Card>
+          <Card>
+            <CardHeader title="Progress" />
+            {runs.length === 0 ? (
+              <EmptyState title="No steps yet" />
+            ) : (
+              <ol className="divide-y divide-line">
+                {runs.map((run, i) => {
+                  const s = runStatus[run.status] ?? { label: run.status, tone: 'neutral' as const }
+                  return (
+                    <li key={i} className="px-5 py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm text-ink">{stepLabel(run.step_name)}</p>
+                        <Badge tone={s.tone}>{s.label}</Badge>
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted">{run.message}</p>
+                      {run.error_message && <p className="mt-1 text-xs text-danger">{run.error_message}</p>}
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
+          </Card>
+        </div>
       </div>
     </>
   )
@@ -130,7 +155,6 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
 
 function DraftCard({ draft, materialId, canEdit }: { draft: Draft; materialId: string; canEdit: boolean }) {
   const approval = approvalStatus[draft.approval_status] ?? { label: draft.approval_status, tone: 'neutral' as const }
-  const posts = draft.platform === 'x' && draft.thread.length ? draft.thread.map((p) => p.text) : [draft.body]
 
   return (
     <Card>
