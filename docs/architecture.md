@@ -12,21 +12,21 @@ A direct inspection of the original 15 files (performed on an earlier machine; s
 
 | File | Role | Current Behavior |
 | --- | --- | --- |
-| [`steps/api.step.py`](steps/api.step.py) | HTTP API Step (`ContentGenerationAPI`) | Exposes `POST /generate-content` accepting `{ url: HttpUrl }` and emits `scrape-article` with `requestId`, `url`, `timestamp`. |
-| [`steps/scrape.step.py`](steps/scrape.step.py) | Event Step (`ScrapeArticle`) | Subscribes to `scrape-article`, invokes `FirecrawlApp.scrape_url`, and emits `generate-content` with `title` and `content` (markdown). |
-| [`steps/generate-linkedin.step.py`](steps/generate-linkedin.step.py) | Event Step (`LinkedinGenerate`) | Subscribes to `generate-content`, reads `prompts/linkedin-prompt.txt`, calls OpenAI `gpt-4o`, emits `linkedin-schedule`. |
-| [`steps/generate-twitter.step.py`](steps/generate-twitter.step.py) | Event Step (`TwitterGenerate`) | Subscribes to `generate-content`, reads `prompts/twitter-prompt.txt`, calls OpenAI `gpt-4o`, emits `twitter-schedule`. |
-| [`steps/schedule-linkedin.step.ts`](steps/schedule-linkedin.step.ts) | Event Step (`ScheduleLinkedin`) | Subscribes to `linkedin-schedule`, calls `POST https://api.typefully.com/v1/drafts/` with `{ content, schedule_date: null }`. |
-| [`steps/schedule-twitter.step.ts`](steps/schedule-twitter.step.ts) | Event Step (`ScheduleTwitter`) | Subscribes to `twitter-schedule`, joins `thread[].content` with `\n\n\n\n`, calls `POST https://api.typefully.com/v1/drafts/`. |
-| [`config/index.js`](config/index.js) | Node Config Loader | Loads `.env` via `dotenv` and validates `FIRECRAWL_API_KEY` and `TYPEFULLY_API_KEY` eagerly at module import time. |
-| [`prompts/linkedin-prompt.txt`](prompts/linkedin-prompt.txt) | Prompt Template | Few-shot LinkedIn prompt using `{{title}}` and `{{content}}`, returning JSON `{ post, characterCount }`. |
-| [`prompts/twitter-prompt.txt`](prompts/twitter-prompt.txt) | Prompt Template | Few-shot X thread prompt using `{{title}}` and `{{content}}`, returning JSON `{ thread, totalTweets }`. |
+| `steps/api.step.py` | HTTP API Step (`ContentGenerationAPI`) | Exposes `POST /generate-content` accepting `{ url: HttpUrl }` and emits `scrape-article` with `requestId`, `url`, `timestamp`. |
+| `steps/scrape.step.py` | Event Step (`ScrapeArticle`) | Subscribes to `scrape-article`, invokes `FirecrawlApp.scrape_url`, and emits `generate-content` with `title` and `content` (markdown). |
+| `steps/generate-linkedin.step.py` | Event Step (`LinkedinGenerate`) | Subscribes to `generate-content`, reads `prompts/linkedin-prompt.txt`, calls OpenAI `gpt-4o`, emits `linkedin-schedule`. |
+| `steps/generate-twitter.step.py` | Event Step (`TwitterGenerate`) | Subscribes to `generate-content`, reads `prompts/twitter-prompt.txt`, calls OpenAI `gpt-4o`, emits `twitter-schedule`. |
+| `steps/schedule-linkedin.step.ts` | Event Step (`ScheduleLinkedin`) | Subscribes to `linkedin-schedule`, calls `POST https://api.typefully.com/v1/drafts/` with `{ content, schedule_date: null }`. |
+| `steps/schedule-twitter.step.ts` | Event Step (`ScheduleTwitter`) | Subscribes to `twitter-schedule`, joins `thread[].content` with `\n\n\n\n`, calls `POST https://api.typefully.com/v1/drafts/`. |
+| `config/index.js` | Node Config Loader | Loads `.env` via `dotenv` and validates `FIRECRAWL_API_KEY` and `TYPEFULLY_API_KEY` eagerly at module import time. |
+| `prompts/linkedin-prompt.txt` | Prompt Template | Few-shot LinkedIn prompt using `{{title}}` and `{{content}}`, returning JSON `{ post, characterCount }`. |
+| `prompts/twitter-prompt.txt` | Prompt Template | Few-shot X thread prompt using `{{title}}` and `{{content}}`, returning JSON `{ thread, totalTweets }`. |
 | [`motia-workbench.json`](motia-workbench.json) | Workbench Layout | Node graph coordinates for the 6 steps inside the `content-generation` flow. |
 | [`package.json`](package.json) | Node Manifest | `motia@^0.4.0-beta.90`, `@mendable/firecrawl-js`, `openai`, `dotenv`, `zod`, `axios`, TypeScript devDependencies, Unix-only npm scripts. |
 | [`requirements.txt`](requirements.txt) | Python Manifest | `pydantic>=2.11.7`, `firecrawl>=2.15.0`, `python-dotenv>=1.1.1`, `requests>=2.32.3`, `ollama>=0.5.0`. |
 | [`.env.example`](.env.example) | Env Template | Lists `FIRECRAWL_API_KEY`, `TYPEFULLY_API_KEY`, `OLLAMA_MODEL="deepseek-r1"`, `MOTIA_PORT=3000`. |
 | [`.gitignore`](.gitignore) | Git Ignore | Standard Node/Python/Next.js/IDE ignore rules. |
-| [`README.md`](README.md) | Documentation | Describes Ollama + DeepSeek-R1 setup and `API → Scrape → Generate → Schedule` flow. |
+| `README.md` | Documentation | Describes Ollama + DeepSeek-R1 setup and `API → Scrape → Generate → Schedule` flow. |
 
 ---
 
@@ -183,7 +183,7 @@ Sections 1–9 were written on a different machine (`d:\social-media-content-aut
 
 ### 10.2 Upstream changes since the reference repository
 
-1. **Motia has moved to a new runtime.** The `MotiaDev/motia` GitHub repository now redirects to `iii-hq/iii`. On npm, `motia@1.0.0` (2026-02-11) has a new API that runs on the **iii engine**: the old step types become `triggers` (`http`, `queue`, `cron`), `emits`/`subscribes` become `enqueues` and queue triggers, and `emit()` becomes `enqueue()`. The npm `latest` tag points to `1.0.4-rc.1`, and the package has had no new release since **2026-03-18**. The Python `motia` package on PyPI (`1.0.4rc1`, requires Python ≥ 3.10 and `iii-sdk`) is also still an RC. The last release of the old 0.x API is `0.17.14-beta.196`. This repository pins `motia@^0.4.0-beta.90`, an early 2025 beta. ADR-009 in `TECHNOLOGY_DECISIONS.md` covers this decision.
+1. **Motia has moved to a new runtime.** The `MotiaDev/motia` GitHub repository now redirects to `iii-hq/iii`. On npm, `motia@1.0.0` (2026-02-11) has a new API that runs on the **iii engine**: the old step types become `triggers` (`http`, `queue`, `cron`), `emits`/`subscribes` become `enqueues` and queue triggers, and `emit()` becomes `enqueue()`. The npm `latest` tag points to `1.0.4-rc.1`, and the package has had no new release since **2026-03-18**. The Python `motia` package on PyPI (`1.0.4rc1`, requires Python ≥ 3.10 and `iii-sdk`) is also still an RC. The last release of the old 0.x API is `0.17.14-beta.196`. This repository pins `motia@^0.4.0-beta.90`, an early 2025 beta. ADR-009 in [decisions.md](decisions.md) covers this decision.
 2. **The Typefully v2 calls in the code are wrong.** The real endpoint is `POST /v2/social-sets/{social_set_id}/drafts`, with a `platforms` object keyed by `x`, `linkedin`, `threads`, `bluesky`, `mastodon` and so on. `publish_at` accepts `now`, `next-free-slot` or an ISO 8601 time; leaving it out saves a draft. `steps/schedule-*.step.ts` instead post `{ social_set_id, content }` to `/v2/drafts`, which does not exist. Typefully does **not** support Facebook or Instagram, which confirms that ADR-006's native Meta connectors are required.
 
 ### 10.3 Defects found in the Phase 1 code (`e2711e6`, `ad2bfde`)

@@ -11,7 +11,7 @@ Each phase is structured around discrete, testable engineering milestones with d
 ### Phase 0: Source Inspection & Architecture *(Current Phase)*
 - Inspect existing repository and reference `motia-content-creation` source code.
 - Audit discrepancies, local Windows toolchain, and external API requirements.
-- Deliver `ARCHITECTURE.md`, `TECHNOLOGY_DECISIONS.md`, and `IMPLEMENTATION_PLAN.md`.
+- Deliver the architecture, technology decisions and implementation plan (now `docs/architecture.md`, `docs/decisions.md` and `docs/roadmap.md`).
 - **Gate:** User review and approval of major technology & integration decisions.
 
 ### Phase 1: Core Foundation & Bug Fixes

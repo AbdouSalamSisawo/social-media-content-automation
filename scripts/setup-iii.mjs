@@ -1,6 +1,6 @@
 // Installs the iii engine (and its console UI) pinned to the version Motia 1.0 supports.
 //
-// Motia 1.0.4-rc.1 only works with iii 0.9.0 (see TECHNOLOGY_DECISIONS.md, ADR-009).
+// Motia 1.0.4-rc.1 only works with iii 0.9.0 (see docs/decisions.md, ADR-009).
 // The iii install registry no longer serves that version, so we download the
 // GitHub release directly and verify each archive against the SHA-256 digests
 // pinned below. Binaries go to .tools/iii/, which is git-ignored.

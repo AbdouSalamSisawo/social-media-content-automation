@@ -4,7 +4,7 @@ A private, single-user studio that turns source material (web pages, notes, PDFs
 
 The backend runs on [Motia](https://www.npmjs.com/package/motia) 1.0 (on the iii engine), with TypeScript steps for the API and Python steps for ingestion and AI generation. A Next.js app is the studio UI and the API's only client.
 
-> Status: Phase 2 (content ingestion and campaign library) is in progress. See [IMPLEMENTATION_PLAN.md §4](IMPLEMENTATION_PLAN.md#4-progress-and-next-actions-2026-12-10) for what is done and what comes next.
+> Status: Phase 2 (content ingestion and campaign library) is in progress. See [the roadmap](docs/roadmap.md#4-progress-and-next-actions-2026-12-10) for what is done and what comes next.
 
 ## What works today
 
@@ -37,7 +37,7 @@ Browser ──► Next.js studio (apps/web, port 3001)
             PostgreSQL (system of record)    Media storage (local disk or R2/S3)
 ```
 
-- The browser never sees the API or the session token. The Next.js server holds the token and calls the API with `Authorization: Bearer`. The pinned engine cannot set cookies; [ADR-010](TECHNOLOGY_DECISIONS.md) explains why.
+- The browser never sees the API or the session token. The Next.js server holds the token and calls the API with `Authorization: Bearer`. The pinned engine cannot set cookies; [ADR-010](docs/decisions.md) explains why.
 - Every domain table carries `workspace_id`, and composite foreign keys stop a row from referencing another workspace's data at the database level.
 - Queue messages carry IDs only. Work is claimed in PostgreSQL before it starts, so a message delivered twice does not create a second draft or spend AI credits twice.
 
@@ -48,7 +48,7 @@ Browser ──► Next.js studio (apps/web, port 3001)
 | Node.js | 22.5 or newer | Developed on 24.x |
 | Python | 3.10 or newer | Developed on 3.12 |
 | PostgreSQL | 15 or newer | `npm run db:local` runs one in `data/postgres/` with nothing to install, or use a free [Neon](https://neon.tech) branch |
-| iii engine | 0.9.0 (pinned) | Installed by `npm run setup:iii`; do not upgrade it (see [ADR-009](TECHNOLOGY_DECISIONS.md)) |
+| iii engine | 0.9.0 (pinned) | Installed by `npm run setup:iii`; do not upgrade it (see [ADR-009](docs/decisions.md)) |
 
 Optional, per feature: an OpenAI API key or a local [Ollama](https://ollama.com) (AI drafts), a Firecrawl API key (web pages), a Typefully API key (drafts in Typefully), and Cloudflare R2 or S3 credentials (production media storage).
 
@@ -105,8 +105,8 @@ Everything is set in `.env`, which [.env.example](.env.example) documents. Secre
 
 ## Documentation
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): target design, platform constraints, and the defect log from the re-audit.
-- [TECHNOLOGY_DECISIONS.md](TECHNOLOGY_DECISIONS.md): ADRs, including the Motia/iii version pin and engine constraints.
-- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md): phased roadmap, risk register, progress and next actions.
+- [docs/architecture.md](docs/architecture.md): target design, platform constraints, and the defect log from the re-audit.
+- [docs/decisions.md](docs/decisions.md): ADRs, including the Motia/iii version pin and engine constraints.
+- [docs/roadmap.md](docs/roadmap.md): phased roadmap, risk register, progress and next actions.
 
 This project started from the Motia content-creation example (Firecrawl → Ollama → Typefully) and has since been rebuilt around a database-backed, multi-source workflow.
