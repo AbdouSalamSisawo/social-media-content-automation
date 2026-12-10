@@ -12,7 +12,7 @@ const perWorkspace = new RateLimiter(60, 60 * 60_000)
 
 export const config = {
   name: 'ContentGenerate',
-  description: 'Starts draft generation from a URL, pasted text or an uploaded PDF. Drafts wait for approval; nothing is published.',
+  description: 'Starts draft generation from a URL, pasted text, an uploaded PDF or a YouTube video. Drafts wait for approval; nothing is published.',
   flows: ['content-generation'],
   triggers: [{ type: 'http', method: 'POST', path: '/api/content/generate' }],
   enqueues: [TOPICS.materialIngest, TOPICS.generate.linkedin, TOPICS.generate.x],
