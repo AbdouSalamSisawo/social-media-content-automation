@@ -178,3 +178,34 @@ export async function deleteCampaign(id: string): Promise<void> {
   if (!res.ok) redirect(`/campaigns/${id}?error=${encodeURIComponent(res.error)}`)
   redirect('/campaigns')
 }
+
+// --- Draft review ---
+
+export interface ReviewState {
+  error?: string
+}
+
+const DRAFT_ID = /^drf_[0-9a-f]{20}$/
+const MATERIAL_ID = /^mat_[0-9a-f]{20}$/
+const REVIEW_ACTIONS = new Set(['edit', 'approve', 'reject', 'reopen'])
+
+export async function reviewDraft(draftId: string, materialId: string, _prev: ReviewState, form: FormData): Promise<ReviewState> {
+  const action = text(form, 'action')
+  const revision = Number(text(form, 'revision'))
+  if (!DRAFT_ID.test(draftId) || !MATERIAL_ID.test(materialId) || !REVIEW_ACTIONS.has(action) || !Number.isInteger(revision)) {
+    return { error: 'This action is not valid.' }
+  }
+  const body: Record<string, unknown> = { action, revision }
+  if (action === 'edit') {
+    const posts = form.getAll('post').map((p) => String(p).trim())
+    if (posts.length) body.thread = posts
+    else body.body = text(form, 'body')
+  }
+  if (action === 'reject' && text(form, 'reason')) body.reason = text(form, 'reason')
+
+  const res = await apiRequest(`/api/drafts/${draftId}`, { method: 'PATCH', body })
+  if (res.status === 401) redirect('/login')
+  if (!res.ok) return { error: res.issues?.[0]?.message ?? res.error }
+  revalidatePath(`/materials/${materialId}`)
+  return {}
+}

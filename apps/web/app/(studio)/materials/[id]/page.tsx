@@ -7,10 +7,9 @@ import { apiRequest } from '@/lib/api'
 import { approvalStatus, formatDateTime, materialStatus, platformName, runStatus, stepLabel } from '@/lib/format'
 import { requireSession } from '@/lib/session'
 import type { Draft, MaterialProgress } from '@/lib/types'
+import { DraftReview } from './draft-review'
 
 export const metadata: Metadata = { title: 'Material' }
-
-const X_LIMIT = 280
 
 const SOURCE_LABEL: Record<string, string> = {
   url: 'Imported from a link',
@@ -98,7 +97,7 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
               </EmptyState>
             </Card>
           ) : (
-            drafts.map((draft) => <DraftCard key={draft.id} draft={draft} />)
+            drafts.map((draft) => <DraftCard key={draft.id} draft={draft} materialId={material.id} canEdit={user.role !== 'viewer'} />)
           )}
         </div>
 
@@ -129,7 +128,7 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
   )
 }
 
-function DraftCard({ draft }: { draft: Draft }) {
+function DraftCard({ draft, materialId, canEdit }: { draft: Draft; materialId: string; canEdit: boolean }) {
   const approval = approvalStatus[draft.approval_status] ?? { label: draft.approval_status, tone: 'neutral' as const }
   const posts = draft.platform === 'x' && draft.thread.length ? draft.thread.map((p) => p.text) : [draft.body]
 
@@ -162,19 +161,8 @@ function DraftCard({ draft }: { draft: Draft }) {
         )}
 
         {draft.generation_status === 'generated' && (
-          <ol className="space-y-3">
-            {posts.map((text, i) => (
-              <li key={i} className="rounded-lg border border-line bg-canvas px-4 py-3">
-                {posts.length > 1 && <p className="mb-1 text-xs font-medium text-muted">Post {i + 1}</p>}
-                <p className="text-sm leading-relaxed whitespace-pre-wrap text-ink">{text}</p>
-                {draft.platform === 'x' && (
-                  <p className={`mt-2 text-right text-xs tabular-nums ${text.length > X_LIMIT ? 'text-danger' : 'text-subtle'}`}>
-                    {text.length}/{X_LIMIT}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
+          // Keyed by revision: after a save the page re-renders with fresh text and the editor closes.
+          <DraftReview key={`${draft.id}-${draft.revision}`} draft={draft} materialId={materialId} canEdit={canEdit} />
         )}
 
         <TypefullyStatus draft={draft} />

@@ -62,6 +62,7 @@ export interface Draft {
   warnings: string[]
   provider: string | null
   model: string | null
+  revision: number
   typefully: { status: string; private_url?: string | null; error?: string; safe_to_retry?: boolean } | null
   created_at: string
 }
