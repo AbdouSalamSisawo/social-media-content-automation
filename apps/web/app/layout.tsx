@@ -1,6 +1,11 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
+import localFont from 'next/font/local'
 import type { ReactNode } from 'react'
 import './globals.css'
+
+// Geist (SIL Open Font License, see app/fonts/OFL.txt), served from this app.
+const geist = localFont({ src: './fonts/Geist-Variable.woff2', variable: '--font-geist', weight: '100 900', display: 'swap' })
+const geistMono = localFont({ src: './fonts/GeistMono-Variable.woff2', variable: '--font-geist-mono', weight: '100 900', display: 'swap' })
 
 export const metadata: Metadata = {
   title: { default: 'Content Studio', template: '%s · Content Studio' },
@@ -8,9 +13,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
+export const viewport: Viewport = { themeColor: '#0c1a24' }
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body>{children}</body>
     </html>
   )

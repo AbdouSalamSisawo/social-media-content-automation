@@ -48,7 +48,7 @@ Most AI posting tools write something plausible and publish it. This studio take
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/overview.webp" alt="Overview: counts, recent sources, integrations and activity"></td>
+    <td width="50%"><img src="docs/images/screenshots/overview.webp" alt="Overview: the review queue, pipeline counts, recent sources and studio setup"></td>
     <td width="50%"><img src="docs/images/screenshots/create.webp" alt="Create: start from a link, pasted text, a PDF or a YouTube video"></td>
   </tr>
   <tr>
@@ -285,7 +285,7 @@ The iii engine serves every endpoint on `127.0.0.1:3111`. The studio's server ca
 ├── tests/
 │   ├── ts/                Vitest suites: services, steps, contracts, schema
 │   └── py/                pytest suites: import, generation, storage, contracts
-├── docs/                  Architecture, decisions (ADRs), roadmap, images
+├── docs/                  Architecture, decisions (ADRs), roadmap, design system, images
 ├── .github/               CI, Dependabot, issue and PR templates, CONTRIBUTING, SECURITY
 └── iii-config.yaml        Engine modules and workers (also marks the repository root)
 ```
@@ -326,6 +326,7 @@ The full plan, with progress and the risk register, is in [docs/roadmap.md](docs
 | [docs/architecture.md](docs/architecture.md) | Target design, platform constraints, and the defect log from the re-audit |
 | [docs/decisions.md](docs/decisions.md) | Architecture decision records, including the Motia/iii pin and engine constraints |
 | [docs/roadmap.md](docs/roadmap.md) | Phased plan, risk register, progress and next actions |
+| [docs/design-system.md](docs/design-system.md) | The studio's Signal design system: colour, type, components and the rules behind them |
 | [.github/SECURITY.md](.github/SECURITY.md) | Security model and how to report a vulnerability |
 | [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) | Local setup, code layout and conventions |
 

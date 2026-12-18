@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { deleteCampaign, setCampaignStatus } from '../../../actions'
-import { Alert, Badge, Button, Card, CardHeader, EmptyState, PageHeader } from '@/components/ui'
+import { Icon } from '@/components/icons'
+import { Alert, Badge, Button, ButtonLink, Card, CardHeader, EmptyState, IconTile, Meta, PageHeader, PlatformBadge, SourceTile } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import {
   approvalStatus,
@@ -40,7 +41,7 @@ export default async function CampaignPage({
   if (!res.ok) {
     return (
       <>
-        <PageHeader title="Campaign" />
+        <PageHeader title="Campaign" back={{ href: '/campaigns', label: 'Campaigns' }} />
         <Alert title="This campaign could not be loaded">{res.error}</Alert>
       </>
     )
@@ -50,39 +51,34 @@ export default async function CampaignPage({
   const status = campaignStatus[campaign.status] ?? { label: campaign.status, tone: 'neutral' as const }
   const canEdit = user.role !== 'viewer'
   const canDelete = user.role === 'owner' || user.role === 'admin'
+  const approved = drafts.filter((d) => d.approval_status === 'approved').length
 
   return (
     <>
-      <p className="mb-2 text-sm">
-        <Link href="/campaigns" className="text-muted hover:text-ink">
-          ← Campaigns
-        </Link>
-      </p>
       <PageHeader
+        back={{ href: '/campaigns', label: 'Campaigns' }}
+        leading={<IconTile name="campaigns" tone="accent" size="lg" />}
         title={campaign.title}
         description={
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <Badge tone={status.tone}>{status.label}</Badge>
             <span>{campaign.category}</span>
-            <span>{dateRange(campaign.start_date, campaign.end_date)}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="calendar" size={14} className="text-subtle" />
+              {dateRange(campaign.start_date, campaign.end_date)}
+            </span>
           </span>
         }
         action={
           canEdit && (
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={`/create?campaign=${campaign.id}`}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong"
-              >
-                Add source
-              </Link>
-              <Link
-                href={`/campaigns/${campaign.id}/edit`}
-                className="rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-sunken"
-              >
+            <>
+              <ButtonLink href={`/campaigns/${campaign.id}/edit`} variant="secondary" icon="pencil">
                 Edit
-              </Link>
-            </div>
+              </ButtonLink>
+              <ButtonLink href={`/create?campaign=${campaign.id}`} icon="plus">
+                Add source
+              </ButtonLink>
+            </>
           )
         }
       />
@@ -93,17 +89,39 @@ export default async function CampaignPage({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-6">
+      {/* The campaign's progress, from its own counts. */}
+      <dl className="mb-6 grid grid-cols-2 overflow-hidden rounded-card border border-line bg-surface shadow-card sm:grid-cols-4">
+        {[
+          { label: 'Sources', value: campaign.material_count },
+          { label: 'Drafts', value: campaign.draft_count },
+          { label: 'Waiting for review', value: campaign.awaiting_approval_count, attention: campaign.awaiting_approval_count > 0 },
+          { label: 'Approved', value: approved },
+        ].map((s, i) => (
+          <div key={s.label} className={`px-5 py-4 ${i > 0 ? 'sm:border-l' : ''} ${i % 2 ? 'border-l' : ''} ${i > 1 ? 'border-t sm:border-t-0' : ''} border-line`}>
+            <dt className="text-[0.8125rem] text-muted">{s.label}</dt>
+            <dd className={`mt-0.5 text-2xl font-semibold tracking-[-0.02em] tabular-nums ${s.attention ? 'text-warning' : 'text-ink'}`}>{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-6">
           <Card>
-            <CardHeader title="Sources" description="Material the drafts in this campaign are written from" />
+            <CardHeader icon="sources" title="Sources" description="What the drafts in this campaign are written from" />
             {materials.length === 0 ? (
-              <EmptyState title="No sources yet">
-                {canEdit && (
-                  <Link href={`/create?campaign=${campaign.id}`} className="text-accent hover:underline">
-                    Add a link or text
-                  </Link>
-                )}
+              <EmptyState
+                icon="sources"
+                title="No sources yet"
+                compact
+                action={
+                  canEdit && (
+                    <ButtonLink href={`/create?campaign=${campaign.id}`} icon="plus" size="sm">
+                      Add a source
+                    </ButtonLink>
+                  )
+                }
+              >
+                Add a link, text, a PDF or a video to write drafts for this campaign.
               </EmptyState>
             ) : (
               <ul className="divide-y divide-line">
@@ -111,13 +129,15 @@ export default async function CampaignPage({
                   const ms = materialStatus[m.status] ?? { label: m.status, tone: 'neutral' as const }
                   return (
                     <li key={m.id}>
-                      <Link href={`/materials/${m.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-canvas">
+                      <Link href={`/materials/${m.id}`} className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-raised">
+                        <SourceTile type={m.source_type} size="sm" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-ink">{m.title || m.source_url || 'Untitled'}</p>
-                          <p className="truncate text-xs text-muted">
-                            {sourceTypeName(m.source_type)} · {relativeTime(m.created_at)}
-                            {m.error_message ? ` · ${m.error_message}` : ''}
-                          </p>
+                          <Meta className="mt-0.5">
+                            <span>{sourceTypeName(m.source_type)}</span>
+                            <span>{relativeTime(m.created_at)}</span>
+                            {m.error_message && <span className="truncate text-danger">{m.error_message}</span>}
+                          </Meta>
                         </div>
                         <Badge tone={ms.tone}>{ms.label}</Badge>
                       </Link>
@@ -129,20 +149,28 @@ export default async function CampaignPage({
           </Card>
 
           <Card>
-            <CardHeader title="Drafts" description={`${campaign.draft_count} in total, ${campaign.awaiting_approval_count} waiting for review`} />
+            <CardHeader
+              icon="sparkles"
+              title="Drafts"
+              description={`${campaign.draft_count} in total, ${campaign.awaiting_approval_count} waiting for review`}
+            />
             {drafts.length === 0 ? (
-              <EmptyState title="No drafts yet">Drafts appear here once a source has been processed.</EmptyState>
+              <EmptyState icon="sparkles" title="No drafts yet" compact>
+                Drafts appear here once a source has been processed.
+              </EmptyState>
             ) : (
               <ul className="divide-y divide-line">
                 {drafts.map((d) => {
                   const as = approvalStatus[d.approval_status] ?? { label: d.approval_status, tone: 'neutral' as const }
                   const body = (
                     <>
+                      <PlatformBadge platform={d.platform} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-muted">
-                          {platformName(d.platform)} · {relativeTime(d.updated_at)}
+                        <p className="text-[0.8125rem] font-medium text-ink">
+                          {d.platform === 'x' ? 'X thread' : `${platformName(d.platform)} post`}
+                          <span className="ml-2 font-normal text-subtle">{relativeTime(d.updated_at)}</span>
                         </p>
-                        <p className="mt-0.5 line-clamp-2 text-sm text-ink">
+                        <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-muted">
                           {d.generation_status === 'generating' ? 'Writing…' : d.preview || d.title || 'Empty draft'}
                         </p>
                       </div>
@@ -154,11 +182,11 @@ export default async function CampaignPage({
                   return (
                     <li key={d.id}>
                       {d.material_id ? (
-                        <Link href={`/materials/${d.material_id}`} className="flex items-start gap-4 px-5 py-3 hover:bg-canvas">
+                        <Link href={`/materials/${d.material_id}`} className="flex items-start gap-3.5 px-5 py-3.5 transition-colors hover:bg-raised">
                           {body}
                         </Link>
                       ) : (
-                        <div className="flex items-start gap-4 px-5 py-3">{body}</div>
+                        <div className="flex items-start gap-3.5 px-5 py-3.5">{body}</div>
                       )}
                     </li>
                   )
@@ -170,60 +198,76 @@ export default async function CampaignPage({
 
         <div className="space-y-6 self-start">
           <Card>
-            <CardHeader title="About" />
-            <div className="space-y-4 px-5 py-4 text-sm">
+            <CardHeader icon="target" title="Brief" />
+            <div className="space-y-5 px-5 py-4 text-sm">
               {campaign.description ? (
-                <p className="whitespace-pre-line text-ink">{campaign.description}</p>
+                <p className="leading-relaxed whitespace-pre-line text-ink">{campaign.description}</p>
               ) : (
-                <p className="text-muted">No description.</p>
+                <p className="text-muted">No description yet.</p>
               )}
               {campaign.objectives.length > 0 && (
                 <div>
-                  <h3 className="text-xs font-medium text-muted">Objectives</h3>
-                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-ink">
+                  <h3 className="text-[0.8125rem] font-medium text-muted">Objectives</h3>
+                  <ul className="mt-2 space-y-1.5">
                     {campaign.objectives.map((o, i) => (
-                      <li key={i}>{o}</li>
+                      <li key={i} className="flex gap-2 text-ink">
+                        <Icon name="check" size={15} className="mt-0.5 text-accent" />
+                        {o}
+                      </li>
                     ))}
                   </ul>
                 </div>
               )}
               <div>
-                <h3 className="text-xs font-medium text-muted">Platforms</h3>
-                <p className="mt-1 text-ink">
-                  {campaign.target_platforms.length ? campaign.target_platforms.map(platformName).join(', ') : 'None chosen'}
-                </p>
+                <h3 className="text-[0.8125rem] font-medium text-muted">Platforms</h3>
+                {campaign.target_platforms.length ? (
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {campaign.target_platforms.map((p) => (
+                      <li key={p} className="inline-flex items-center gap-1.5 rounded-full border border-line py-0.5 pr-2.5 pl-0.5 text-[0.8125rem] text-ink">
+                        <PlatformBadge platform={p} size="sm" />
+                        {platformName(p)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-ink">None chosen</p>
+                )}
               </div>
-              <p className="text-xs text-muted">Last changed {formatDateTime(campaign.updated_at, user.timezone)}</p>
+              <p className="text-xs text-subtle">Last changed {formatDateTime(campaign.updated_at, user.timezone)}</p>
             </div>
           </Card>
 
           {canEdit && (
             <Card>
-              <CardHeader title="Status" />
+              <CardHeader icon="refresh" title="Status" description={`Now ${status.label.toLowerCase()}`} />
               <div className="flex flex-wrap gap-2 px-5 py-4">
                 {NEXT_STATUS[campaign.status].map((next) => (
                   <form key={next.status} action={setCampaignStatus.bind(null, campaign.id, next.status)}>
-                    <Button type="submit" variant="secondary">
+                    <Button type="submit" variant="secondary" size="sm">
                       {next.label}
                     </Button>
                   </form>
                 ))}
                 {campaign.status !== 'archived' && (
                   <form action={setCampaignStatus.bind(null, campaign.id, 'archived')}>
-                    <Button type="submit" variant="ghost">
+                    <Button type="submit" variant="ghost" size="sm" icon="archive">
                       Archive
                     </Button>
                   </form>
                 )}
               </div>
               {canDelete && (
-                <details className="border-t border-line px-5 py-3 text-sm">
-                  <summary className="cursor-pointer text-muted hover:text-danger">Delete campaign</summary>
-                  <p className="mt-2 text-muted">
+                <details className="group border-t border-line px-5 py-3 text-sm">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-control text-[0.8125rem] font-medium text-muted hover:text-danger">
+                    <Icon name="trash" size={14} />
+                    Delete campaign
+                    <Icon name="chevronDown" size={14} className="ml-auto transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-2 text-[0.8125rem] leading-relaxed text-muted">
                     The campaign is removed. Its sources and drafts are kept and become unassigned.
                   </p>
                   <form action={deleteCampaign.bind(null, campaign.id)} className="mt-3">
-                    <Button type="submit" className="bg-danger hover:bg-danger/90">
+                    <Button type="submit" variant="danger" size="sm" icon="trash">
                       Delete permanently
                     </Button>
                   </form>
