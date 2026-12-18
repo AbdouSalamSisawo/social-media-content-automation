@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Alert, Badge, Button, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui'
+import { Icon } from '@/components/icons'
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, FilterBar, PageHeader, PlatformBadge, SearchInput, Select, buttonClass, cx } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import { campaignStatus, dateRange, platformName, relativeTime } from '@/lib/format'
 import type { CampaignList } from '@/lib/types'
@@ -25,9 +26,9 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         title="Campaigns"
         description="Group sources and drafts around a launch, an event or a theme."
         action={
-          <Link href="/campaigns/new" className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong">
+          <ButtonLink href="/campaigns/new" icon="plus">
             New campaign
-          </Link>
+          </ButtonLink>
         }
       />
 
@@ -35,14 +36,11 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         <Alert title="Campaigns could not be loaded">{res.error}</Alert>
       ) : (
         <>
-          <form role="search" className="mb-4 flex flex-wrap items-end gap-2" action="/campaigns">
-            <label className="min-w-48 flex-1">
-              <span className="sr-only">Search campaigns</span>
-              <Input name="search" type="search" placeholder="Search title or description" defaultValue={query.get('search') ?? ''} maxLength={100} />
-            </label>
+          <FilterBar action="/campaigns" label="Filter campaigns">
+            <SearchInput label="Search campaigns" name="search" placeholder="Search title or description" defaultValue={query.get('search') ?? ''} maxLength={100} />
             <label>
               <span className="sr-only">Status</span>
-              <Select name="status" defaultValue={query.get('status') ?? ''}>
+              <Select name="status" defaultValue={query.get('status') ?? ''} className="w-36">
                 <option value="">Any status</option>
                 {Object.entries(campaignStatus).map(([value, s]) => (
                   <option key={value} value={value}>
@@ -54,7 +52,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
             {res.data.categories.length > 1 && (
               <label>
                 <span className="sr-only">Category</span>
-                <Select name="category" defaultValue={query.get('category') ?? ''}>
+                <Select name="category" defaultValue={query.get('category') ?? ''} className="w-44">
                   <option value="">Any category</option>
                   {res.data.categories.map((c) => (
                     <option key={c} value={c}>
@@ -64,76 +62,93 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                 </Select>
               </label>
             )}
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" icon="funnel">
               Filter
             </Button>
             {filtered && (
-              <Link href="/campaigns" className="px-2 py-2 text-sm text-muted hover:text-ink">
+              <Link href="/campaigns" className={buttonClass({ variant: 'ghost' })}>
                 Clear
               </Link>
             )}
-          </form>
+          </FilterBar>
 
-          <Card>
-            {res.data.campaigns.length === 0 ? (
-              <EmptyState title={filtered ? 'No campaigns match these filters' : 'No campaigns yet'}>
-                {filtered ? (
-                  <Link href="/campaigns" className="text-accent hover:underline">
-                    Show all campaigns
-                  </Link>
-                ) : (
-                  <>
-                    <Link href="/campaigns/new" className="text-accent hover:underline">
+          {res.data.campaigns.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={filtered ? 'search' : 'campaigns'}
+                title={filtered ? 'No campaigns match these filters' : 'No campaigns yet'}
+                action={
+                  filtered ? (
+                    <ButtonLink href="/campaigns" variant="secondary" size="sm">
+                      Show all campaigns
+                    </ButtonLink>
+                  ) : (
+                    <ButtonLink href="/campaigns/new" icon="plus" size="sm">
                       Create a campaign
-                    </Link>{' '}
-                    to keep related sources and drafts together.
-                  </>
-                )}
-              </EmptyState>
-            ) : (
-              <ul className="divide-y divide-line">
-                {res.data.campaigns.map((c) => {
-                  const status = campaignStatus[c.status] ?? { label: c.status, tone: 'neutral' as const }
-                  return (
-                    <li key={c.id}>
-                      <Link href={`/campaigns/${c.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 hover:bg-canvas">
-                        <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-2">
-                            <span className="truncate text-sm font-medium text-ink">{c.title}</span>
-                            <Badge tone={status.tone}>{status.label}</Badge>
-                          </p>
-                          <p className="mt-0.5 truncate text-xs text-muted">
-                            {c.category} · {dateRange(c.start_date, c.end_date)}
-                            {c.target_platforms.length > 0 && ` · ${c.target_platforms.map(platformName).join(', ')}`}
-                          </p>
-                        </div>
-                        <dl className="flex gap-5 text-right text-xs text-muted">
-                          <div>
-                            <dt>Sources</dt>
-                            <dd className="text-sm font-medium text-ink tabular-nums">{c.material_count}</dd>
-                          </div>
-                          <div>
-                            <dt>Drafts</dt>
-                            <dd className="text-sm font-medium text-ink tabular-nums">{c.draft_count}</dd>
-                          </div>
-                          <div>
-                            <dt>To review</dt>
-                            <dd className={`text-sm font-medium tabular-nums ${c.awaiting_approval_count > 0 ? 'text-warning' : 'text-ink'}`}>
-                              {c.awaiting_approval_count}
-                            </dd>
-                          </div>
-                          <div className="hidden sm:block">
-                            <dt>Updated</dt>
-                            <dd className="text-sm text-ink">{relativeTime(c.updated_at)}</dd>
-                          </div>
-                        </dl>
-                      </Link>
-                    </li>
+                    </ButtonLink>
                   )
-                })}
-              </ul>
-            )}
-          </Card>
+                }
+              >
+                {filtered ? 'Try another search, or clear the filters.' : 'A campaign keeps related sources and drafts together, with dates and objectives.'}
+              </EmptyState>
+            </Card>
+          ) : (
+            <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+              {res.data.campaigns.map((c) => {
+                const status = campaignStatus[c.status] ?? { label: c.status, tone: 'neutral' as const }
+                return (
+                  <li key={c.id}>
+                    <Link
+                      href={`/campaigns/${c.id}`}
+                      className={cx(
+                        'group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-raised',
+                        c.status === 'archived' && 'opacity-75',
+                      )}
+                    >
+                      <div className="flex-1 px-5 pt-4 pb-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <Badge tone={status.tone}>{status.label}</Badge>
+                          <span className="text-xs text-subtle">Updated {relativeTime(c.updated_at)}</span>
+                        </div>
+                        <h2 className="mt-3 text-base font-semibold tracking-[-0.01em] text-ink group-hover:text-accent-strong">{c.title}</h2>
+                        <p className="mt-0.5 text-[0.8125rem] text-muted">{c.category}</p>
+                        {c.description && <p className="mt-2.5 line-clamp-2 text-[0.8125rem] leading-relaxed text-muted">{c.description}</p>}
+                        <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem] text-muted">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Icon name="calendar" size={14} className="text-subtle" />
+                            {dateRange(c.start_date, c.end_date)}
+                          </span>
+                          {c.target_platforms.length > 0 && (
+                            <span className="inline-flex items-center gap-1" aria-label={`Platforms: ${c.target_platforms.map(platformName).join(', ')}`}>
+                              {c.target_platforms.map((p) => (
+                                <PlatformBadge key={p} platform={p} size="sm" />
+                              ))}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <dl className="grid grid-cols-3 border-t border-line text-center">
+                        <div className="px-3 py-2.5">
+                          <dt className="text-xs text-muted">Sources</dt>
+                          <dd className="text-sm font-semibold text-ink tabular-nums">{c.material_count}</dd>
+                        </div>
+                        <div className="border-x border-line px-3 py-2.5">
+                          <dt className="text-xs text-muted">Drafts</dt>
+                          <dd className="text-sm font-semibold text-ink tabular-nums">{c.draft_count}</dd>
+                        </div>
+                        <div className={cx('px-3 py-2.5', c.awaiting_approval_count > 0 && 'bg-warning-soft/60')}>
+                          <dt className="text-xs text-muted">To review</dt>
+                          <dd className={cx('text-sm font-semibold tabular-nums', c.awaiting_approval_count > 0 ? 'text-warning' : 'text-ink')}>
+                            {c.awaiting_approval_count}
+                          </dd>
+                        </div>
+                      </dl>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </>
       )}
     </>
