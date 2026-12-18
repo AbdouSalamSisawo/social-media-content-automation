@@ -22,22 +22,22 @@ export function SourceActions({
 
   return (
     <Card className="self-start">
-      <CardHeader title="Source" />
+      <CardHeader icon="campaigns" title="Organise" />
       <div className="space-y-4 px-5 py-4">
         {retryLabel && (
           <form action={retry} className="space-y-2">
             {retryState.error && <Alert>{retryState.error}</Alert>}
-            <Button type="submit" disabled={retrying} className="w-full">
+            <Button type="submit" disabled={retrying} icon="refresh" className="w-full">
               {retrying ? 'Queuing…' : retryLabel}
             </Button>
           </form>
         )}
         <form action={move} className="space-y-2">
-          <label htmlFor="campaignId" className="block text-sm font-medium text-ink">
+          <label htmlFor="campaignId" className="block text-[0.8125rem] font-medium text-ink">
             Campaign
           </label>
           <div className="flex gap-2">
-            <Select id="campaignId" name="campaignId" defaultValue={campaignId ?? ''} className="min-w-0">
+            <Select id="campaignId" name="campaignId" defaultValue={campaignId ?? ''} className="min-w-0 flex-1">
               <option value="">No campaign</option>
               {campaigns.map((c) => (
                 <option key={c.id} value={c.id}>
