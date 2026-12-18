@@ -48,7 +48,7 @@ Most AI posting tools write something plausible and publish it. This studio take
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/overview.webp" alt="Overview: counts, recent sources, integrations and activity"></td>
+    <td width="50%"><img src="docs/images/screenshots/overview.webp" alt="Overview: the review queue, pipeline counts, recent sources and studio setup"></td>
     <td width="50%"><img src="docs/images/screenshots/create.webp" alt="Create: start from a link, pasted text, a PDF or a YouTube video"></td>
   </tr>
   <tr>
