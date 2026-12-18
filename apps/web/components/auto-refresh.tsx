@@ -23,8 +23,9 @@ export function AutoRefresh({ active, intervalMs = 2500, maxMs = 5 * 60_000 }: {
 
   if (!active) return null
   return (
-    <p role="status" className="text-sm text-muted">
-      {timedOut ? 'Still working. Reload the page to check again.' : 'Working… this page updates by itself.'}
+    <p role="status" className="inline-flex items-center gap-2 rounded-full bg-info-soft px-3 py-1.5 text-[0.8125rem] font-medium text-info">
+      {!timedOut && <span aria-hidden className="size-2 rounded-full bg-info motion-safe:animate-pulse" />}
+      {timedOut ? 'Still working. Reload the page to check again.' : 'Working. This page updates by itself.'}
     </p>
   )
 }
