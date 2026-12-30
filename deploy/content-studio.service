@@ -1,0 +1,47 @@
+# systemd unit for running the studio without Docker, on a Linux server with
+# Node 24, Python 3.12 and PostgreSQL 15+ installed. See docs/deployment.md.
+#
+#   sudo cp deploy/content-studio.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now content-studio
+#   journalctl -u content-studio -f
+#
+# It expects the repository at /opt/content-studio, set up and built by the
+# `studio` user (npm ci, npm run setup:py, npm run setup:iii, npm run build:all),
+# with the settings in /opt/content-studio/.env. Put Caddy or nginx in front,
+# with STUDIO_UPSTREAM=127.0.0.1:3001 for deploy/Caddyfile.
+
+[Unit]
+Description=Social Media Content Studio
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=studio
+Group=studio
+WorkingDirectory=/opt/content-studio
+Environment=NODE_ENV=production
+Environment=WEB_HOST=127.0.0.1
+Environment=WEB_PORT=3001
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/node scripts/start.mjs --migrate
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillMode=mixed
+
+# Hardening: the studio only writes to data/ (engine state) and .next/cache.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/content-studio/data /opt/content-studio/apps/web/.next/cache
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

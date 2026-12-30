@@ -15,10 +15,12 @@
     "setup:py": "node scripts/setup-python.mjs",
     "setup:iii": "node scripts/setup-iii.mjs",
     "dev": "node scripts/dev.mjs",
+    "start": "node scripts/start.mjs",
     "stop": "node scripts/stop.mjs",
     "build:steps": "motia dev",
     "build": "motia build",
     "db:migrate": "tsx scripts/migrate.ts",
+    "preflight": "tsx scripts/preflight.ts",
     "db:local": "node scripts/local-postgres.mjs",
     "db:test": "tsx scripts/test-db.ts",
     "auth:seed": "tsx scripts/seed-admin.ts",
@@ -29,7 +31,8 @@
     "test": "npm run test:ts && npm run test:py",
     "clean": "node scripts/clean.mjs",
     "dev:web": "npm run dev --workspace @smca/web",
-    "build:web": "npm run build --workspace @smca/web"
+    "build:web": "npm run build --workspace @smca/web",
+    "build:all": "npm run build && npm run build:web"
   },
   "keywords": [
     "motia",

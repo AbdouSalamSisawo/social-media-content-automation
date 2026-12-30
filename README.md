@@ -16,7 +16,7 @@
 **A review-first studio that turns web pages, notes, PDFs and YouTube videos into LinkedIn posts and X threads.**<br>
 Drafts are written only from what the source says, and nothing leaves the studio until you approve it.
 
-[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Quick start](#quick-start) · [API](#api-reference) · [Docs](#documentation)
+[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Quick start](#quick-start) · [Deploy](#deployment) · [API](#api-reference) · [Docs](#documentation)
 
 </div>
 
@@ -235,6 +235,18 @@ Everything is set in `.env`; [`.env.example`](.env.example) documents every vari
 
 In production, `STORAGE_PROVIDER=local` is refused.
 
+## Deployment
+
+The studio runs on one Linux server behind HTTPS. `docker compose up -d --build` starts PostgreSQL, the studio and Caddy, which gets the certificate for your domain. Only ports 80 and 443 are published.
+
+```bash
+cp .env.production.example .env   # domain, database password, keys, R2/S3 bucket
+docker compose up -d --build
+docker compose exec app npm run auth:seed
+```
+
+Before anything listens, a preflight check refuses to start with an unsafe or incomplete configuration, and pending migrations are applied on start. A watchdog restarts the stack if the API stops answering. [docs/deployment.md](docs/deployment.md) covers Compose and systemd, updates, backups and restore, monitoring and common problems.
+
 ## API reference
 
 The iii engine serves every endpoint on `127.0.0.1:3111`. The studio's server calls them with a bearer token. Requests that change data must be `application/json` from the studio's origin.
@@ -299,12 +311,15 @@ The iii engine serves every endpoint on `127.0.0.1:3111`. The studio's server ca
 | `npm run test:ts` / `npm run test:py` | One suite; extra arguments go to Vitest or pytest |
 | `npm run typecheck` | `tsc` for the backend and the studio |
 | `npm run build:web` | Production build of the studio |
+| `npm run build:all` | The API bundle and the studio, for `npm start` |
+| `npm start` | The production stack: preflight, engine, workers and the built studio. `-- --migrate` applies migrations first |
+| `npm run preflight` | Check the configuration, database encoding and schema before starting |
 | `npm run db:local` | A persistent local PostgreSQL 17 on `127.0.0.1:5433` |
 | `npm run db:migrate` | Apply new files in `db/migrations/` |
 | `npm run auth:reset-password -- <email>` | Set a new password and sign out every session |
 | `npm run stop` | Stop a dev stack left running |
 
-The test suites need neither Docker nor a database of your own: they start PostgreSQL with [embedded-postgres](https://www.npmjs.com/package/embedded-postgres). Set `TEST_DATABASE_URL` to use an existing server instead. [CI](.github/workflows/ci.yml) runs the build, the typecheck and both suites on every push and pull request.
+The test suites need neither Docker nor a database of your own: they start PostgreSQL with [embedded-postgres](https://www.npmjs.com/package/embedded-postgres). Set `TEST_DATABASE_URL` to use an existing server instead. [CI](.github/workflows/ci.yml) runs the build, the typecheck and both suites on every push and pull request, then builds the Docker image and smoke-tests the production stack through Caddy.
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for where code goes and the rules it relies on.
 
@@ -326,6 +341,7 @@ The full plan, with progress and the risk register, is in [docs/roadmap.md](docs
 | [docs/architecture.md](docs/architecture.md) | Target design, platform constraints, and the defect log from the re-audit |
 | [docs/decisions.md](docs/decisions.md) | Architecture decision records, including the Motia/iii pin and engine constraints |
 | [docs/roadmap.md](docs/roadmap.md) | Phased plan, risk register, progress and next actions |
+| [docs/deployment.md](docs/deployment.md) | Running it in production: Compose or systemd, HTTPS, backups, updates and monitoring |
 | [docs/design-system.md](docs/design-system.md) | The studio's Lime design system: colour, type, components and the rules behind them |
 | [.github/SECURITY.md](.github/SECURITY.md) | Security model and how to report a vulnerability |
 | [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) | Local setup, code layout and conventions |

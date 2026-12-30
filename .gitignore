@@ -113,3 +113,5 @@ dist
 .Trashes
 ehthumbs.db
 Thumbs.db
+# Database backups made by deploy/backup.sh
+/backups/

@@ -1,0 +1,13 @@
+# CI-only additions to compose.yaml: an S3-compatible bucket (Adobe S3Mock)
+# so production storage can be exercised without a cloud account.
+services:
+  s3:
+    image: adobe/s3mock:3.12.0
+    environment:
+      initialBuckets: studio-media
+    networks: [internal]
+
+  app:
+    depends_on:
+      s3:
+        condition: service_started
