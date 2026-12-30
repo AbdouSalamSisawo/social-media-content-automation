@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { deleteCampaign, setCampaignStatus } from '../../../actions'
 import { Icon } from '@/components/icons'
-import { Alert, Badge, Button, ButtonLink, Card, CardHeader, EmptyState, IconTile, Meta, PageHeader, PlatformBadge, SourceTile } from '@/components/ui'
+import { Alert, Badge, Button, ButtonLink, Card, CardHeader, EmptyState, IconTile, Meta, PageHeader, PlatformBadge, PlatformChip, SourceTile, Stat } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import {
   approvalStatus,
@@ -57,7 +57,7 @@ export default async function CampaignPage({
     <>
       <PageHeader
         back={{ href: '/campaigns', label: 'Campaigns' }}
-        leading={<IconTile name="campaigns" tone="accent" size="lg" />}
+        leading={<IconTile name="campaigns" tone="lime" size="lg" />}
         title={campaign.title}
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -90,19 +90,17 @@ export default async function CampaignPage({
       )}
 
       {/* The campaign's progress, from its own counts. */}
-      <dl className="mb-6 grid grid-cols-2 overflow-hidden rounded-card border border-line bg-surface shadow-card sm:grid-cols-4">
-        {[
-          { label: 'Sources', value: campaign.material_count },
-          { label: 'Drafts', value: campaign.draft_count },
-          { label: 'Waiting for review', value: campaign.awaiting_approval_count, attention: campaign.awaiting_approval_count > 0 },
-          { label: 'Approved', value: approved },
-        ].map((s, i) => (
-          <div key={s.label} className={`px-5 py-4 ${i > 0 ? 'sm:border-l' : ''} ${i % 2 ? 'border-l' : ''} ${i > 1 ? 'border-t sm:border-t-0' : ''} border-line`}>
-            <dt className="text-[0.8125rem] text-muted">{s.label}</dt>
-            <dd className={`mt-0.5 text-2xl font-semibold tracking-[-0.02em] tabular-nums ${s.attention ? 'text-warning' : 'text-ink'}`}>{s.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <section aria-label="Campaign progress" className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Stat label="Sources" value={campaign.material_count} icon="sources" />
+        <Stat label="Drafts" value={campaign.draft_count} icon="sparkles" tone="ai" />
+        <Stat
+          label="Waiting for review"
+          value={campaign.awaiting_approval_count}
+          icon="eye"
+          tone={campaign.awaiting_approval_count > 0 ? 'warning' : 'neutral'}
+        />
+        <Stat label="Approved" value={approved} icon="circleCheck" tone={approved > 0 ? 'lime' : 'neutral'} />
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
@@ -124,12 +122,12 @@ export default async function CampaignPage({
                 Add a link, text, a PDF or a video to write drafts for this campaign.
               </EmptyState>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="space-y-1 p-2">
                 {materials.map((m) => {
                   const ms = materialStatus[m.status] ?? { label: m.status, tone: 'neutral' as const }
                   return (
                     <li key={m.id}>
-                      <Link href={`/materials/${m.id}`} className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-raised">
+                      <Link href={`/materials/${m.id}`} className="flex items-center gap-3.5 rounded-[1rem] px-4 py-3 transition-colors hover:bg-raised">
                         <SourceTile type={m.source_type} size="sm" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-ink">{m.title || m.source_url || 'Untitled'}</p>
@@ -159,7 +157,7 @@ export default async function CampaignPage({
                 Drafts appear here once a source has been processed.
               </EmptyState>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="space-y-1 p-2">
                 {drafts.map((d) => {
                   const as = approvalStatus[d.approval_status] ?? { label: d.approval_status, tone: 'neutral' as const }
                   const body = (
@@ -182,11 +180,11 @@ export default async function CampaignPage({
                   return (
                     <li key={d.id}>
                       {d.material_id ? (
-                        <Link href={`/materials/${d.material_id}`} className="flex items-start gap-3.5 px-5 py-3.5 transition-colors hover:bg-raised">
+                        <Link href={`/materials/${d.material_id}`} className="flex items-start gap-3.5 rounded-[1rem] px-4 py-3.5 transition-colors hover:bg-raised">
                           {body}
                         </Link>
                       ) : (
-                        <div className="flex items-start gap-3.5 px-5 py-3.5">{body}</div>
+                        <div className="flex items-start gap-3.5 px-4 py-3.5">{body}</div>
                       )}
                     </li>
                   )
@@ -199,7 +197,7 @@ export default async function CampaignPage({
         <div className="space-y-6 self-start">
           <Card>
             <CardHeader icon="target" title="Brief" />
-            <div className="space-y-5 px-5 py-4 text-sm">
+            <div className="space-y-5 px-6 py-5 text-sm">
               {campaign.description ? (
                 <p className="leading-relaxed whitespace-pre-line text-ink">{campaign.description}</p>
               ) : (
@@ -211,7 +209,9 @@ export default async function CampaignPage({
                   <ul className="mt-2 space-y-1.5">
                     {campaign.objectives.map((o, i) => (
                       <li key={i} className="flex gap-2 text-ink">
-                        <Icon name="check" size={15} className="mt-0.5 text-accent" />
+                        <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-lime text-ink">
+                          <Icon name="check" size={10} strokeWidth={3} />
+                        </span>
                         {o}
                       </li>
                     ))}
@@ -223,9 +223,8 @@ export default async function CampaignPage({
                 {campaign.target_platforms.length ? (
                   <ul className="mt-2 flex flex-wrap gap-2">
                     {campaign.target_platforms.map((p) => (
-                      <li key={p} className="inline-flex items-center gap-1.5 rounded-full border border-line py-0.5 pr-2.5 pl-0.5 text-[0.8125rem] text-ink">
-                        <PlatformBadge platform={p} size="sm" />
-                        {platformName(p)}
+                      <li key={p}>
+                        <PlatformChip platform={p} label={platformName(p)} />
                       </li>
                     ))}
                   </ul>
@@ -240,7 +239,7 @@ export default async function CampaignPage({
           {canEdit && (
             <Card>
               <CardHeader icon="refresh" title="Status" description={`Now ${status.label.toLowerCase()}`} />
-              <div className="flex flex-wrap gap-2 px-5 py-4">
+              <div className="flex flex-wrap gap-2 px-6 py-5">
                 {NEXT_STATUS[campaign.status].map((next) => (
                   <form key={next.status} action={setCampaignStatus.bind(null, campaign.id, next.status)}>
                     <Button type="submit" variant="secondary" size="sm">
@@ -257,7 +256,7 @@ export default async function CampaignPage({
                 )}
               </div>
               {canDelete && (
-                <details className="group border-t border-line px-5 py-3 text-sm">
+                <details className="group border-t border-line px-6 py-4 text-sm">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-control text-[0.8125rem] font-medium text-muted hover:text-danger">
                     <Icon name="trash" size={14} />
                     Delete campaign
