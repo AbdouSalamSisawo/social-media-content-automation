@@ -23,7 +23,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && apt-get install -y --no-install-recommends ca-certificates tini \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 studio \
- && useradd --system --uid 10001 --gid studio --home-dir /app --shell /usr/sbin/nologin studio
+ && useradd --system --uid 10001 --gid studio --create-home --home-dir /home/studio --shell /usr/sbin/nologin studio
 
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
