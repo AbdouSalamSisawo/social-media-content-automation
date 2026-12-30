@@ -48,9 +48,9 @@ export function CampaignForm({
     <form action={action} className="max-w-3xl space-y-6" noValidate>
       {state.error && <Alert>{state.error}</Alert>}
 
-      <Card className="space-y-5 p-5 sm:p-6">
+      <Card className="space-y-5 rounded-panel p-6 sm:p-7">
         <div>
-          <h2 className="text-[0.9375rem] font-semibold text-ink">The brief</h2>
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">The brief</h2>
           <p className="mt-0.5 text-[0.8125rem] text-muted">What the campaign is for. The description and objectives also guide the AI.</p>
         </div>
         <Field label="Title" htmlFor="title" error={errors.title}>
@@ -89,24 +89,24 @@ export function CampaignForm({
         </div>
       </Card>
 
-      <Card className="p-5 sm:p-6">
+      <Card className="rounded-panel p-6 sm:p-7">
         <fieldset aria-describedby={errors.targetPlatforms ? 'targetPlatforms-error' : undefined}>
-          <legend className="text-[0.9375rem] font-semibold text-ink">Target platforms</legend>
+          <legend className="text-base font-semibold tracking-[-0.02em] text-ink">Target platforms</legend>
           <p className="mt-0.5 text-[0.8125rem] text-muted">Drafts can be written for LinkedIn and X today. Facebook and Instagram come with native publishing.</p>
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
             {PLATFORMS.map((p) => (
               <label
                 key={p.value}
-                className="flex cursor-pointer items-center gap-3 rounded-card border border-line-strong bg-surface p-3 text-sm transition-colors hover:bg-raised has-checked:border-accent has-checked:bg-accent-soft/60 has-[:focus-visible]:shadow-focus"
+                className="flex cursor-pointer items-center gap-3 rounded-full border border-line-strong bg-surface py-2.5 pr-4 pl-2.5 text-sm transition-colors hover:bg-raised has-checked:border-lime-deep has-checked:bg-accent-soft has-checked:shadow-[0_0_0_1px_var(--color-lime-deep)] has-[:focus-visible]:shadow-focus"
               >
-                <span className={cx('grid size-8 shrink-0 place-items-center rounded-control text-white', PLATFORM_BG[p.value])}>
+                <span className={cx('grid size-9 shrink-0 place-items-center rounded-full text-white', PLATFORM_BG[p.value])}>
                   <PlatformMark platform={p.value} size={15} />
                 </span>
                 <span className="flex-1">
                   <span className="block font-medium text-ink">{p.label}</span>
                   <span className="block text-xs text-muted">{p.value === 'linkedin' || p.value === 'x' ? 'Drafts available' : 'Planning only'}</span>
                 </span>
-                <input type="checkbox" name="targetPlatforms" value={p.value} defaultChecked={platforms.includes(p.value)} className="size-4 accent-accent" />
+                <input type="checkbox" name="targetPlatforms" value={p.value} defaultChecked={platforms.includes(p.value)} className="size-[1.125rem] accent-[#38a100]" />
               </label>
             ))}
           </div>
@@ -119,10 +119,10 @@ export function CampaignForm({
       </Card>
 
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending} icon={pending ? 'loader' : 'check'}>
+        <Button type="submit" size="lg" disabled={pending} icon={pending ? 'loader' : 'check'}>
           {pending ? 'Saving…' : campaign ? 'Save changes' : 'Create campaign'}
         </Button>
-        <Link href={cancelHref} className={buttonClass({ variant: 'ghost' })}>
+        <Link href={cancelHref} className={buttonClass({ variant: 'secondary', size: 'lg' })}>
           Cancel
         </Link>
       </div>
