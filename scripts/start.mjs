@@ -62,6 +62,7 @@ const web = spawn(process.execPath, [nextBin, 'start', '--port', webPort, '--hos
 children.push(web)
 console.log(`[start] studio on http://${webHost}:${webPort}; API on 127.0.0.1:${env.MOTIA_PORT || '3111'} (private)`)
 
+
 let stopping = false
 let exitCode = 0
 function stop(code = 0) {
@@ -76,6 +77,43 @@ function stop(code = 0) {
   // Give the children a moment to close connections, then leave regardless.
   setTimeout(() => process.exit(exitCode), 10_000).unref()
 }
+
+// Watchdog: the engine can outlive a crashed worker and keep answering 404,
+// which looks alive to a process manager. Once started, check the API's health
+// route; if it stops answering, exit so Docker or systemd restarts everything.
+// A 503 (database down, config error) is logged but not fatal: a restart would
+// not fix it.
+const apiPort = env.MOTIA_PORT || '3111'
+const healthUrl = `http://127.0.0.1:${apiPort}/api/health`
+const graceMs = Number(env.WATCHDOG_GRACE_MS) || 90_000
+const intervalMs = Number(env.WATCHDOG_INTERVAL_MS) || 30_000
+let failures = 0
+let reportedDegraded = false
+async function checkHealth() {
+  if (stopping) return
+  let status = 0
+  try {
+    status = (await fetch(healthUrl, { signal: AbortSignal.timeout(5_000) })).status
+  } catch {
+    status = 0
+  }
+  if (status === 200 || status === 503) {
+    failures = 0
+    if (status === 503 && !reportedDegraded) console.warn(`[start] ${healthUrl} reports a problem (503); see its body`)
+    reportedDegraded = status === 503
+    return
+  }
+  failures += 1
+  console.error(`[start] health check failed (${status || 'no answer'}), ${failures} of 3`)
+  if (failures >= 3) {
+    console.error('[start] the API is not answering; stopping so the process manager can restart it')
+    stop(1)
+  }
+}
+setTimeout(() => {
+  checkHealth()
+  setInterval(checkHealth, intervalMs).unref()
+}, graceMs).unref()
 
 process.on('SIGINT', () => stop(0))
 process.on('SIGTERM', () => stop(0))
