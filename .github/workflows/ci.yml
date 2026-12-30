@@ -54,7 +54,7 @@ jobs:
   docker:
     name: Docker image and production smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
 
@@ -72,6 +72,8 @@ jobs:
           R2_ACCESS_KEY_ID=ci
           R2_SECRET_ACCESS_KEY=ci
           R2_BUCKET_NAME=studio-media
+          OLLAMA_BASE_URL=http://ollama:11434
+          OLLAMA_MODEL=qwen2.5:0.5b
           EOF
 
       - name: Build and start the stack
@@ -97,14 +99,21 @@ jobs:
           grep -i '^strict-transport-security' headers.txt
           grep -i '^x-frame-options: DENY' headers.txt
 
+      # The free AI option: Ollama with a tiny model, so the run stays short.
+      - name: Write a draft with Ollama
+        run: |
+          docker compose -f compose.yaml -f .github/ci/compose.ci.yaml --profile ollama up -d --wait ollama
+          docker compose -f compose.yaml -f .github/ci/compose.ci.yaml --profile ollama run --rm ollama-pull
+          docker compose exec -T -e ADMIN_PASSWORD=ci-owner-password-2026 app node - < .github/ci/smoke-ai.mjs
+
       - name: The engine's worker port is not published
         run: |
           ! curl --silent --max-time 3 http://127.0.0.1:49134
 
       - name: Logs
         if: always()
-        run: docker compose logs --no-color --tail 200
+        run: docker compose -f compose.yaml -f .github/ci/compose.ci.yaml --profile ollama logs --no-color --tail 200
 
       - name: Stop
         if: always()
-        run: docker compose -f compose.yaml -f .github/ci/compose.ci.yaml down -v
+        run: docker compose -f compose.yaml -f .github/ci/compose.ci.yaml --profile ollama down -v
