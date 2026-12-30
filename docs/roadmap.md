@@ -113,6 +113,7 @@ Each phase is structured around discrete, testable engineering milestones with d
 | 2 | 2.4 YouTube ingestion | Done from published captions. Videos without captions fail clearly; transcribing their audio (Whisper) is open |
 | 2 | 2.5 Image uploads and media library | Done: JPEG/PNG/WebP uploads checked by their bytes, dimensions read from the headers, duplicates found by SHA-256, write-once originals, and a Media page with alt text, campaigns, reorder, archive and delete. Replacing an image in place is not done; upload a new one instead |
 | 5 | 5.4 Hybrid approval (review half) | Done early: edit, approve, reject and reopen drafts with revision checks, and choose each draft's images. Approval sends the draft and its images to Typefully as an unscheduled draft, updating the same one on later approvals. Autopilot is not started |
+| 7 | 7.4 Containers, deployment and backups | Done early (2026-12-31): one Docker image (pinned engine, both workers, the built studio), `compose.yaml` with PostgreSQL and Caddy for HTTPS, a systemd unit, `npm start` with a preflight check and a health watchdog, backup and restore scripts, a runbook in [deployment.md](deployment.md), and a CI job that smoke-tests the production stack. FFmpeg is left out until video features exist |
 | 3–7 | | Otherwise not started, apart from the AI usage log and idempotent draft generation already in place |
 
 ### Next actions, in order
