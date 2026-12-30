@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Icon, PlatformMark } from '@/components/icons'
-import { Logo } from '@/components/nav'
+import { Logo } from '@/components/brand'
 import { getSession } from '@/lib/session'
 import { LoginForm } from './login-form'
 

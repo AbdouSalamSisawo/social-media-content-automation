@@ -18,15 +18,9 @@ const GROUPS: Array<{ label: string; items: Array<{ href: string; label: string;
   },
 ]
 
-export function Logo({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 32 32" className={className}>
-      <rect width="32" height="32" rx="9" fill="#0b7d72" />
-      <path d="M9 11h14M9 16h10M9 21h6" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="23" cy="21" r="2.25" fill="#8fe3d6" />
-    </svg>
-  )
-}
+import { Logo } from './brand'
+
+export { Logo }
 
 function isActive(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
