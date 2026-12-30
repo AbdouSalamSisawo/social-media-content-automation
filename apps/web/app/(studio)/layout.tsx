@@ -13,10 +13,11 @@ export default async function StudioLayout({ children }: { children: ReactNode }
         <form action={logout}>
           <button
             type="submit"
-            title="Sign out"
-            className="grid size-8 place-items-center rounded-control text-shell-muted transition-colors hover:bg-shell-raised hover:text-shell-text"
+            role="menuitem"
+            className="flex h-10 w-full items-center gap-2.5 rounded-full px-3 text-sm font-medium text-ink transition-colors hover:bg-sunken"
           >
-            <Icon name="logOut" size={16} aria-label="Sign out" />
+            <Icon name="logOut" size={16} className="text-subtle" />
+            Sign out
           </button>
         </form>
       }
