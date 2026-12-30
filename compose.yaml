@@ -3,7 +3,7 @@
 # published. See docs/deployment.md.
 #
 #   cp .env.production.example .env    # then fill it in
-#   docker compose up -d --build                    # or add --profile ollama
+#   docker compose up -d --build
 #   docker compose exec app npm run auth:seed
 
 name: content-studio
@@ -47,8 +47,8 @@ services:
     # port (49134) must never be published.
     networks: [internal, web]
 
-  # Optional free, private AI writing: `docker compose --profile ollama up -d`
-  # with OLLAMA_BASE_URL=http://ollama:11434 in .env. CPU-only; a 3B model needs
+  # Optional free, private AI writing: set COMPOSE_PROFILES=ollama and
+  # OLLAMA_BASE_URL=http://ollama:11434 in .env (or pass --profile ollama). CPU-only; a 3B model needs
   # about 4 GB of RAM and writes a post in roughly a minute on 4 ARM cores.
   ollama:
     image: ${OLLAMA_IMAGE:-ollama/ollama:latest}

@@ -134,17 +134,20 @@ R2_ACCESS_KEY_ID=<access key from step 5>
 R2_SECRET_ACCESS_KEY=<secret key from step 5>
 R2_BUCKET_NAME=studio-media
 
+COMPOSE_PROFILES=ollama
 OLLAMA_BASE_URL=http://ollama:11434
 OLLAMA_MODEL=qwen2.5:3b
 ```
 
-The `R2_*` names are used for any S3-compatible service. Leave
+`COMPOSE_PROFILES=ollama` makes every `docker compose` command include
+Ollama, so updates need no extra flags. The `R2_*` names are used for any
+S3-compatible service. Leave
 `OPENAI_API_KEY` empty to keep AI writing free and on your server.
 
 ## 7. Start it
 
 ```bash
-docker compose --profile ollama up -d --build
+docker compose up -d --build
 docker compose logs -f ollama-pull      # the model download, about 2 GB; Ctrl+C when it finishes
 docker compose exec app npm run auth:seed
 ```
