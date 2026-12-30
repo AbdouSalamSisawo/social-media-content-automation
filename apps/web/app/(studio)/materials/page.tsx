@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Alert, Badge, Button, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui'
+import { Icon } from '@/components/icons'
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, FilterBar, Meta, PageHeader, SearchInput, Select, SourceTile, buttonClass, cx } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import { materialStatus, relativeTime, sourceTypeName } from '@/lib/format'
 import type { CampaignList, MaterialList } from '@/lib/types'
@@ -41,9 +42,9 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
         title="Sources"
         description="Everything you have turned into drafts: links, text, PDFs and videos."
         action={
-          <Link href="/create" className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong">
+          <ButtonLink href="/create" icon="plus">
             Add source
-          </Link>
+          </ButtonLink>
         }
       />
 
@@ -51,14 +52,11 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
         <Alert title="Sources could not be loaded">{res.error}</Alert>
       ) : (
         <>
-          <form role="search" action="/materials" className="mb-4 flex flex-wrap items-end gap-2">
-            <label className="min-w-48 flex-1">
-              <span className="sr-only">Search sources</span>
-              <Input name="search" type="search" placeholder="Search titles, links and text" defaultValue={query.get('search') ?? ''} maxLength={100} />
-            </label>
+          <FilterBar action="/materials" label="Filter sources">
+            <SearchInput label="Search sources" name="search" placeholder="Search titles, links and text" defaultValue={query.get('search') ?? ''} maxLength={100} />
             <label>
               <span className="sr-only">Type</span>
-              <Select name="sourceType" defaultValue={query.get('sourceType') ?? ''}>
+              <Select name="sourceType" defaultValue={query.get('sourceType') ?? ''} className="w-36">
                 <option value="">Any type</option>
                 {SOURCE_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -69,7 +67,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
             </label>
             <label>
               <span className="sr-only">Status</span>
-              <Select name="status" defaultValue={query.get('status') ?? ''}>
+              <Select name="status" defaultValue={query.get('status') ?? ''} className="w-36">
                 <option value="">Any status</option>
                 {Object.entries(materialStatus).map(([value, s]) => (
                   <option key={value} value={value}>
@@ -81,7 +79,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
             {campaigns.ok && campaigns.data.campaigns.length > 0 && (
               <label>
                 <span className="sr-only">Campaign</span>
-                <Select name="campaign" defaultValue={query.get('campaign') ?? ''}>
+                <Select name="campaign" defaultValue={query.get('campaign') ?? ''} className="w-48">
                   <option value="">Any campaign</option>
                   <option value="none">Not in a campaign</option>
                   {campaigns.data.campaigns.map((c) => (
@@ -92,81 +90,111 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
                 </Select>
               </label>
             )}
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" icon="funnel">
               Filter
             </Button>
             {filtered && (
-              <Link href="/materials" className="px-2 py-2 text-sm text-muted hover:text-ink">
+              <Link href="/materials" className={buttonClass({ variant: 'ghost' })}>
                 Clear
               </Link>
             )}
-          </form>
+          </FilterBar>
 
-          <Card>
+          <Card className="overflow-hidden">
             {res.data.materials.length === 0 ? (
-              <EmptyState title={filtered ? 'No sources match these filters' : 'No sources yet'}>
-                {filtered ? (
-                  <Link href="/materials" className="text-accent hover:underline">
-                    Show all sources
-                  </Link>
-                ) : (
-                  <Link href="/create" className="text-accent hover:underline">
-                    Add your first source
-                  </Link>
-                )}
+              <EmptyState
+                icon={filtered ? 'search' : 'sources'}
+                title={filtered ? 'No sources match these filters' : 'No sources yet'}
+                action={
+                  filtered ? (
+                    <ButtonLink href="/materials" variant="secondary" size="sm">
+                      Show all sources
+                    </ButtonLink>
+                  ) : (
+                    <ButtonLink href="/create" icon="plus" size="sm">
+                      Add your first source
+                    </ButtonLink>
+                  )
+                }
+              >
+                {filtered ? 'Try another search, or clear the filters.' : 'Start from a link, pasted text, a PDF or a YouTube video.'}
               </EmptyState>
             ) : (
-              <ul className="divide-y divide-line">
-                {res.data.materials.map((m) => {
-                  const status = materialStatus[m.status] ?? { label: m.status, tone: 'neutral' as const }
-                  return (
-                    <li key={m.id}>
-                      <Link href={`/materials/${m.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 hover:bg-canvas">
-                        <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-2">
-                            <span className="truncate text-sm font-medium text-ink">{m.title || m.source_url || 'Untitled'}</span>
+              <>
+                <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_7rem] gap-4 border-b border-line bg-raised px-5 py-2 text-xs font-medium text-muted md:grid">
+                  <span>Source</span>
+                  <span className="text-right">Drafts</span>
+                  <span className="text-right">To review</span>
+                  <span className="text-right">Status</span>
+                </div>
+                <ul className="divide-y divide-line">
+                  {res.data.materials.map((m) => {
+                    const status = materialStatus[m.status] ?? { label: m.status, tone: 'neutral' as const }
+                    return (
+                      <li key={m.id}>
+                        <Link
+                          href={`/materials/${m.id}`}
+                          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 transition-colors hover:bg-raised md:grid-cols-[minmax(0,1fr)_6rem_6rem_7rem]"
+                        >
+                          <div className="flex min-w-0 items-center gap-3.5">
+                            <SourceTile type={m.source_type} />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-ink">{m.title || m.source_url || 'Untitled'}</p>
+                              <Meta className="mt-0.5">
+                                <span>{sourceTypeName(m.source_type)}</span>
+                                <span>{relativeTime(m.created_at)}</span>
+                                {m.campaign_title && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <Icon name="campaigns" size={12} />
+                                    {m.campaign_title}
+                                  </span>
+                                )}
+                              </Meta>
+                              {m.error_message && <p className="mt-0.5 truncate text-[0.8125rem] text-danger">{m.error_message}</p>}
+                            </div>
+                          </div>
+                          <span className="hidden text-right text-sm tabular-nums text-ink md:block">
+                            <span className="sr-only">Drafts: </span>
+                            {m.draft_count}
+                          </span>
+                          <span className="hidden text-right md:block">
+                            <span className="sr-only">To review: </span>
+                            {m.awaiting_approval_count > 0 ? (
+                              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-warning-soft px-2 text-xs font-semibold tabular-nums text-warning">
+                                {m.awaiting_approval_count}
+                              </span>
+                            ) : (
+                              <span className="text-sm text-subtle tabular-nums">0</span>
+                            )}
+                          </span>
+                          <span className="text-right">
                             <Badge tone={status.tone}>{status.label}</Badge>
-                          </p>
-                          <p className="mt-0.5 truncate text-xs text-muted">
-                            {sourceTypeName(m.source_type)} · {relativeTime(m.created_at)}
-                            {m.campaign_title && ` · ${m.campaign_title}`}
-                            {m.error_message && <span className="text-danger"> · {m.error_message}</span>}
-                          </p>
-                        </div>
-                        <dl className="flex gap-5 text-right text-xs text-muted">
-                          <div>
-                            <dt>Drafts</dt>
-                            <dd className="text-sm font-medium text-ink tabular-nums">{m.draft_count}</dd>
-                          </div>
-                          <div>
-                            <dt>To review</dt>
-                            <dd className={`text-sm font-medium tabular-nums ${m.awaiting_approval_count > 0 ? 'text-warning' : 'text-ink'}`}>
-                              {m.awaiting_approval_count}
-                            </dd>
-                          </div>
-                        </dl>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             )}
           </Card>
 
           {res.data.total > res.data.pageSize && (
             <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-sm">
-              <p className="text-muted">
+              <p className="text-muted tabular-nums">
                 {(page - 1) * res.data.pageSize + 1}–{Math.min(page * res.data.pageSize, res.data.total)} of {res.data.total}
               </p>
               <div className="flex gap-2">
                 {page > 1 && (
-                  <Link href={pageHref(page - 1)} className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 hover:bg-sunken">
+                  <Link href={pageHref(page - 1)} className={cx(buttonClass({ variant: 'secondary', size: 'sm' }))}>
+                    <Icon name="chevronLeft" size={14} />
                     Previous
                   </Link>
                 )}
                 {page * res.data.pageSize < res.data.total && (
-                  <Link href={pageHref(page + 1)} className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 hover:bg-sunken">
+                  <Link href={pageHref(page + 1)} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
                     Next
+                    <Icon name="chevronRight" size={14} />
                   </Link>
                 )}
               </div>

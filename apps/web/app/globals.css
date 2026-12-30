@@ -1,47 +1,98 @@
 @import 'tailwindcss';
 
-/* Design tokens. Components use these names (bg-surface, text-muted, ...)
-   rather than raw palette colours, so the theme changes in one place. */
+/* Signal design system. Components use these token names (bg-surface,
+   text-muted, bg-ai-soft, ...) rather than raw colours, so the theme changes in
+   one place. See docs/design-system.md for the reasoning behind each choice. */
 @theme {
-  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Cascadia Code', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* Geist and Geist Mono are self-hosted by next/font in app/layout.tsx. */
+  --font-sans: var(--font-geist), 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), 'Cascadia Code', ui-monospace, Menlo, Consolas, monospace;
 
-  --color-canvas: #f6f6f3;
+  /* Neutrals: cool mist surfaces, blue-ink text. */
+  --color-canvas: #eef2f3;
   --color-surface: #ffffff;
-  --color-sunken: #efefeb;
-  --color-line: #e2e2dc;
-  --color-line-strong: #c9c9c1;
-  --color-ink: #1b1e22;
-  --color-muted: #5b616b;
-  --color-subtle: #868c96;
+  --color-raised: #f7f9fa;
+  --color-sunken: #e6ecee;
+  --color-line: #dbe3e6;
+  --color-line-strong: #c2ced3;
+  --color-ink: #0f1f29;
+  --color-muted: #4d5f6a;
+  --color-subtle: #5e6e77;
 
-  --color-accent: #0f6b63;
-  --color-accent-strong: #0b524c;
-  --color-accent-soft: #e3f1ef;
+  /* The shell: the deep ink frame around the workspace. */
+  --color-shell: #0c1a24;
+  --color-shell-raised: #142734;
+  --color-shell-line: #213846;
+  --color-shell-text: #e4edf0;
+  --color-shell-muted: #8fa5b0;
+
+  /* Signal teal: the primary action, and anything you approved. */
+  --color-accent: #0b7d72;
+  --color-accent-strong: #08645b;
+  --color-accent-soft: #dcf0ec;
+  --color-accent-bright: #3fc4b4;
+
+  /* Indigo: used only for what the AI wrote. */
+  --color-ai: #4b4fc4;
+  --color-ai-strong: #3a3da3;
+  --color-ai-soft: #ebebfb;
 
   --color-success: #17713a;
-  --color-success-soft: #e5f4ea;
-  --color-warning: #9a5a07;
-  --color-warning-soft: #fcf1df;
+  --color-success-soft: #e2f3e8;
+  --color-warning: #94520a;
+  --color-warning-soft: #fbefdc;
   --color-danger: #b3261e;
-  --color-danger-soft: #fce9e7;
-  --color-info: #2850b8;
-  --color-info-soft: #e8eefc;
+  --color-danger-soft: #fbe7e5;
+  --color-info: #245aa8;
+  --color-info-soft: #e5eefb;
 
+  /* Platform colours identify a destination; they are never used for actions. */
+  --color-linkedin: #0a66c2;
+  --color-x-black: #0f1419;
+
+  /* Radii step down with the size of the thing: panels > cards > controls. */
+  --radius-panel: 1rem;
   --radius-card: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(27 30 34 / 0.05), 0 1px 1px rgb(27 30 34 / 0.03);
+  --radius-control: 0.5rem;
+
+  --shadow-card: 0 1px 2px rgb(15 31 41 / 0.06), 0 0 0 1px rgb(15 31 41 / 0.02);
+  --shadow-raised: 0 1px 2px rgb(15 31 41 / 0.06), 0 8px 24px -12px rgb(15 31 41 / 0.18);
+  --shadow-focus: 0 0 0 3px rgb(11 125 114 / 0.25);
 }
 
 @layer base {
   html {
     color-scheme: light;
+    -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-canvas text-ink antialiased;
-    font-feature-settings: 'tnum' 0;
+    @apply bg-canvas font-sans text-ink antialiased;
+    font-feature-settings: 'ss01' 1, 'cv11' 1;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+}
+
+/* Only small state changes move; everything holds still for people who ask. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

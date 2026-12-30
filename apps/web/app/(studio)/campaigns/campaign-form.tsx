@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useActionState } from 'react'
 import type { FormState } from '../../actions'
-import { Alert, Button, Card, Field, Input, Select, Textarea } from '@/components/ui'
+import { PlatformMark } from '@/components/icons'
+import { Alert, Button, Card, Field, Input, Select, Textarea, buttonClass, cx } from '@/components/ui'
 import type { Campaign } from '@/lib/types'
 
 const PLATFORMS = [
@@ -12,6 +13,9 @@ const PLATFORMS = [
   { value: 'facebook', label: 'Facebook' },
   { value: 'instagram', label: 'Instagram' },
 ]
+
+// Brand colours identify each destination. Facebook and Instagram show a generic mark.
+const PLATFORM_BG: Record<string, string> = { linkedin: 'bg-linkedin', x: 'bg-x-black', facebook: 'bg-[#1877f2]', instagram: 'bg-[#c13584]' }
 
 const STATUSES = [
   { value: 'draft', label: 'Planning' },
@@ -44,17 +48,21 @@ export function CampaignForm({
     <form action={action} className="max-w-3xl space-y-6" noValidate>
       {state.error && <Alert>{state.error}</Alert>}
 
-      <Card className="space-y-4 p-5">
+      <Card className="space-y-5 p-5 sm:p-6">
+        <div>
+          <h2 className="text-[0.9375rem] font-semibold text-ink">The brief</h2>
+          <p className="mt-0.5 text-[0.8125rem] text-muted">What the campaign is for. The description and objectives also guide the AI.</p>
+        </div>
         <Field label="Title" htmlFor="title" error={errors.title}>
           <Input id="title" name="title" required maxLength={200} invalid={Boolean(errors.title)} defaultValue={initial('title', campaign?.title ?? '')} />
         </Field>
-        <Field label="Description" htmlFor="description" error={errors.description} hint="What the campaign is about, for you and for the AI.">
+        <Field label="Description" htmlFor="description" error={errors.description} optional hint="What the campaign is about, for you and for the AI.">
           <Textarea id="description" name="description" maxLength={5000} className="min-h-28" invalid={Boolean(errors.description)} defaultValue={initial('description', campaign?.description ?? '')} />
         </Field>
-        <Field label="Objectives" htmlFor="objectives" error={errors.objectives} hint="One per line, up to 10.">
+        <Field label="Objectives" htmlFor="objectives" error={errors.objectives} optional hint="One per line, up to 10.">
           <Textarea id="objectives" name="objectives" className="min-h-24" invalid={Boolean(errors.objectives)} defaultValue={initial('objectives', (campaign?.objectives ?? []).join('\n'))} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
           <Field label="Category" htmlFor="category" error={errors.category} hint="For example: launch, hiring, event.">
             <Input id="category" name="category" list="campaign-categories" maxLength={50} invalid={Boolean(errors.category)} defaultValue={initial('category', campaign?.category ?? 'general')} />
             <datalist id="campaign-categories">
@@ -81,15 +89,24 @@ export function CampaignForm({
         </div>
       </Card>
 
-      <Card className="p-5">
+      <Card className="p-5 sm:p-6">
         <fieldset aria-describedby={errors.targetPlatforms ? 'targetPlatforms-error' : undefined}>
-          <legend className="text-sm font-semibold text-ink">Target platforms</legend>
-          <p className="mt-1 text-sm text-muted">Drafts can be generated for LinkedIn and X today. Facebook and Instagram come with native publishing.</p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-4">
+          <legend className="text-[0.9375rem] font-semibold text-ink">Target platforms</legend>
+          <p className="mt-0.5 text-[0.8125rem] text-muted">Drafts can be written for LinkedIn and X today. Facebook and Instagram come with native publishing.</p>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
             {PLATFORMS.map((p) => (
-              <label key={p.value} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-line-strong px-3 py-2 text-sm has-checked:border-accent has-checked:bg-accent-soft">
+              <label
+                key={p.value}
+                className="flex cursor-pointer items-center gap-3 rounded-card border border-line-strong bg-surface p-3 text-sm transition-colors hover:bg-raised has-checked:border-accent has-checked:bg-accent-soft/60 has-[:focus-visible]:shadow-focus"
+              >
+                <span className={cx('grid size-8 shrink-0 place-items-center rounded-control text-white', PLATFORM_BG[p.value])}>
+                  <PlatformMark platform={p.value} size={15} />
+                </span>
+                <span className="flex-1">
+                  <span className="block font-medium text-ink">{p.label}</span>
+                  <span className="block text-xs text-muted">{p.value === 'linkedin' || p.value === 'x' ? 'Drafts available' : 'Planning only'}</span>
+                </span>
                 <input type="checkbox" name="targetPlatforms" value={p.value} defaultChecked={platforms.includes(p.value)} className="size-4 accent-accent" />
-                {p.label}
               </label>
             ))}
           </div>
@@ -102,10 +119,10 @@ export function CampaignForm({
       </Card>
 
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} icon={pending ? 'loader' : 'check'}>
           {pending ? 'Saving…' : campaign ? 'Save changes' : 'Create campaign'}
         </Button>
-        <Link href={cancelHref} className="rounded-lg px-4 py-2 text-sm font-medium text-muted hover:bg-sunken hover:text-ink">
+        <Link href={cancelHref} className={buttonClass({ variant: 'ghost' })}>
           Cancel
         </Link>
       </div>

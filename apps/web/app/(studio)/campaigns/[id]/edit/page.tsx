@@ -26,7 +26,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
   const { campaign } = res.data
   return (
     <>
-      <PageHeader title="Edit campaign" description={campaign.title} />
+      <PageHeader back={{ href: `/campaigns/${campaign.id}`, label: campaign.title }} title="Edit campaign" />
       <CampaignForm
         action={updateCampaign.bind(null, campaign.id)}
         campaign={campaign}

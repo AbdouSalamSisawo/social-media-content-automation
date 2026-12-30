@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { reviewDraft, type ReviewState } from "../../../actions";
+import { Icon } from "@/components/icons";
 import { Alert, Badge, Button, cx } from "@/components/ui";
 import type { Draft, MediaAsset } from "@/lib/types";
 
@@ -65,13 +66,19 @@ export function DraftImages({
   if (!picking) {
     if (!attached.length && !editable) return null;
     return (
-      <section aria-label="Images" className="space-y-2">
+      <section aria-label="Images" className="space-y-2.5">
         {attached.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
+          <p className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-ink">
+            <Icon name="media" size={14} className="text-subtle" />
+            {attached.length === 1 ? "1 image" : `${attached.length} images`}
+          </p>
+        )}
+        {attached.length > 0 && (
+          <ul className="flex flex-wrap gap-2.5">
             {draft.media_asset_ids.map((id, i) => {
               const img = attached[i];
               return (
-                <li key={id} className="w-24">
+                <li key={id} className="w-28 space-y-1.5">
                   <Thumb id={id} alt={img?.alt_text ?? ""} />
                   {img && !img.alt_text && (
                     <Badge tone="warning">No alt text</Badge>
@@ -86,7 +93,9 @@ export function DraftImages({
         {editable && (
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
+            size="sm"
+            icon="media"
             onClick={() => setPicking(true)}
           >
             {attached.length ? "Change images" : "Add images"}
@@ -100,14 +109,14 @@ export function DraftImages({
   return (
     <form
       action={action}
-      className="space-y-3 rounded-lg border border-line p-3"
+      className="space-y-4 rounded-card border border-line bg-raised p-4"
     >
       <input type="hidden" name="revision" value={draft.revision} />
       {selected.map((id) => (
         <input key={id} type="hidden" name="mediaId" value={id} />
       ))}
       <div className="flex items-baseline justify-between">
-        <p className="text-sm font-medium text-ink">Images to post</p>
+        <p className="text-sm font-semibold text-ink">Images to post</p>
         <p className="text-xs text-muted tabular-nums">
           {selected.length}/{max}
           {draft.platform === "x" && " · posted with the first post"}
@@ -122,22 +131,25 @@ export function DraftImages({
       ) : (
         <ol className="flex flex-wrap gap-2">
           {selected.map((id, i) => (
-            <li key={id} className="w-24 space-y-1">
+            <li key={id} className="relative w-28 space-y-1">
+              <span className="absolute top-1.5 left-1.5 z-10 grid size-5 place-items-center rounded-full bg-shell text-[0.6875rem] font-semibold text-white tabular-nums">
+                {i + 1}
+              </span>
               <Thumb id={id} alt={byId.get(id)?.alt_text ?? ""} />
-              <div className="flex justify-between text-xs">
+              <div className="flex items-center justify-between text-xs">
                 <button
                   type="button"
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                   aria-label="Move earlier"
-                  className="px-1 text-muted hover:text-ink disabled:opacity-30"
+                  className="grid size-6 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink disabled:opacity-30"
                 >
-                  ←
+                  <Icon name="chevronLeft" size={14} />
                 </button>
                 <button
                   type="button"
                   onClick={() => toggle(id)}
-                  className="text-muted hover:text-danger"
+                  className="rounded-control px-1.5 text-muted hover:bg-danger-soft hover:text-danger"
                 >
                   Remove
                 </button>
@@ -146,9 +158,9 @@ export function DraftImages({
                   disabled={i === selected.length - 1}
                   onClick={() => move(i, 1)}
                   aria-label="Move later"
-                  className="px-1 text-muted hover:text-ink disabled:opacity-30"
+                  className="grid size-6 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink disabled:opacity-30"
                 >
-                  →
+                  <Icon name="chevronRight" size={14} />
                 </button>
               </div>
             </li>
@@ -157,7 +169,7 @@ export function DraftImages({
       )}
 
       <div className="border-t border-line pt-3">
-        <p className="mb-2 text-xs font-medium text-muted">Library</p>
+        <p className="mb-2 text-[0.8125rem] font-medium text-ink">From your library</p>
         {library.length === 0 ? (
           <p className="text-xs text-muted">
             Your media library is empty.{" "}
@@ -176,7 +188,7 @@ export function DraftImages({
                   disabled={selected.length >= max}
                   onClick={() => toggle(img.id)}
                   title={img.alt_text || img.file_name}
-                  className="block w-full rounded-lg ring-accent hover:ring-2 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="block w-full rounded-control ring-accent ring-offset-2 ring-offset-raised transition-shadow hover:ring-2 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Thumb
                     id={img.id}
@@ -190,12 +202,12 @@ export function DraftImages({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        <Button type="submit" name="action" value="media" disabled={pending}>
+        <Button type="submit" name="action" value="media" icon="check" disabled={pending}>
           {pending ? "Saving…" : "Save images"}
         </Button>
         <Button
           type="button"
-          variant="secondary"
+          variant="ghost"
           disabled={pending}
           onClick={() => {
             setSelected(draft.media_asset_ids);
@@ -222,7 +234,7 @@ function Thumb({ id, alt }: { id: string; alt: string }) {
       alt={alt}
       loading="lazy"
       className={cx(
-        "aspect-square w-full rounded-lg border border-line bg-sunken object-cover",
+        "aspect-square w-full rounded-control border border-line bg-sunken object-cover",
       )}
     />
   );
