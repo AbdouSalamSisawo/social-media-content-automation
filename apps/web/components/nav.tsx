@@ -125,13 +125,6 @@ export function Shell({ user, signOut, children }: { user: User; signOut: ReactN
           </nav>
 
           <div className="ml-auto flex items-center gap-2 lg:ml-0">
-            <Link
-              href="/create"
-              className="hidden h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-white transition-colors hover:bg-[#2a2a2a] sm:flex"
-            >
-              <Icon name="plus" size={16} strokeWidth={2.25} />
-              Create content
-            </Link>
             <div className="hidden lg:block">
               <UserMenu user={user} signOut={signOut} />
             </div>
