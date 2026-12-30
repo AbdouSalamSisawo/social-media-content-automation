@@ -378,7 +378,7 @@ export function Select({ invalid, className, ...props }: SelectHTMLAttributes<HT
 /** Search, filters and a submit button, laid out as one toolbar. */
 export function FilterBar({ children, action, label }: { children: ReactNode; action: string; label: string }) {
   return (
-    <form role="search" aria-label={label} action={action} className="mb-6 flex flex-wrap items-center gap-2 rounded-[1.5rem] border border-line bg-surface p-1.5 shadow-card sm:rounded-full">
+    <form role="search" aria-label={label} action={action} className="mb-6 flex flex-wrap items-center gap-2 rounded-[1.5rem] border border-line bg-surface p-1.5 shadow-card sm:rounded-full [&_select]:h-10 [&_select]:rounded-full">
       {children}
     </form>
   )
