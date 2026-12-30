@@ -20,7 +20,8 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader
-        title="Create drafts"
+        eyebrow="Create"
+        title="Create content"
         description="Start from a link, your own text, a PDF or a YouTube video. Drafts say only what the source says, and nothing is posted until you approve it."
       />
       <CreateForm
