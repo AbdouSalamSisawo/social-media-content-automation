@@ -56,10 +56,15 @@ modules:
       logs_exporter: memory
       logs_max_count: 2000
 
+  # Queued jobs and cron state are kept on disk (data/iii, a volume in Docker),
+  # so work queued before a restart is not lost.
   - class: modules::queue::QueueModule
     config:
       adapter:
         class: modules::queue::BuiltinQueueAdapter
+        config:
+          store_method: file_based
+          file_path: ./data/iii/queue_store
 
   - class: modules::pubsub::PubSubModule
     config:
@@ -70,6 +75,9 @@ modules:
     config:
       adapter:
         class: modules::cron::KvCronAdapter
+        config:
+          store_method: file_based
+          file_path: ./data/iii/cron_store
 
   # Workers. Commands run from the repository root.
   - class: modules::shell::ExecModule
