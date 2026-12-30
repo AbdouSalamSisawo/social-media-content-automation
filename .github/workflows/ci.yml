@@ -83,6 +83,12 @@ jobs:
       - name: Sign in, upload and list through the API
         run: docker compose exec -T -e ADMIN_PASSWORD=ci-owner-password-2026 app node - < .github/ci/smoke-api.mjs
 
+      - name: Survive a restart
+        run: |
+          docker compose -f compose.yaml -f .github/ci/compose.ci.yaml restart app
+          docker compose -f compose.yaml -f .github/ci/compose.ci.yaml up -d --wait --wait-timeout 180 app
+          docker compose exec -T -e ADMIN_PASSWORD=ci-owner-password-2026 -e SMOKE_AFTER_RESTART=1 app node - < .github/ci/smoke-api.mjs
+
       # Caddy serves localhost with its own local CA, hence --insecure.
       - name: The studio answers over HTTPS through Caddy
         run: |

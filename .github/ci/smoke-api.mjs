@@ -1,5 +1,6 @@
 // Runs inside the app container in CI: signs in through the API, uploads an
-// image (which goes to object storage) and lists it back.
+// image (which goes to object storage) and lists it back. With
+// SMOKE_AFTER_RESTART=1 it only signs in and checks the image is still there.
 //
 //   docker compose exec -T app node - < .github/ci/smoke-api.mjs
 const api = 'http://127.0.0.1:3111'
@@ -25,6 +26,13 @@ const { sessionToken } = await call('POST', '/api/auth/login', {
   password: process.env.ADMIN_PASSWORD,
 })
 console.log('signed in')
+
+if (process.env.SMOKE_AFTER_RESTART) {
+  const kept = await call('GET', '/api/media', undefined, sessionToken)
+  if (!kept.assets?.some((a) => a.file_name === 'smoke.png')) throw new Error('the image is gone after a restart')
+  console.log('still listed after restart')
+  process.exit(0)
+}
 
 // A 1x1 transparent PNG.
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
