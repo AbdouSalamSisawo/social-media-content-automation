@@ -1,0 +1,76 @@
+# Production stack for one server: PostgreSQL, the studio and Caddy, which gets
+# and renews the HTTPS certificate for STUDIO_DOMAIN. Only ports 80 and 443 are
+# published. See docs/deployment.md.
+#
+#   cp .env.production.example .env    # then fill it in
+#   docker compose up -d --build
+#   docker compose exec app npm run auth:seed
+
+name: content-studio
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-studio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-studio}
+      # The studio stores text from any language; the database must be UTF-8.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  app:
+    build: .
+    image: content-studio:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-studio}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-studio}
+      APP_URL: https://${STUDIO_DOMAIN:?Set STUDIO_DOMAIN in .env}
+      WEB_HOST: 0.0.0.0
+      WEB_PORT: "3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - engine-data:/app/data
+    # No ports here: the studio is reached through Caddy, and the engine's worker
+    # port (49134) must never be published.
+    networks: [internal, web]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      STUDIO_DOMAIN: ${STUDIO_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env (for certificate expiry notices)}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+    networks: [web]
+
+networks:
+  # The database is only on the internal network; Caddy only sees the studio.
+  internal:
+  web:
+
+volumes:
+  db-data:
+  engine-data:
+  caddy-config:
+  caddy-data:

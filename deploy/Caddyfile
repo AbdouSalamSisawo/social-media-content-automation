@@ -1,0 +1,25 @@
+# Caddy in front of the studio. It gets and renews the HTTPS certificate for
+# STUDIO_DOMAIN by itself; point the domain's DNS at this server first.
+#
+# In compose.yaml the studio is the `app` service. Running without Docker, set
+# STUDIO_UPSTREAM=127.0.0.1:3001 (see deploy/content-studio.service).
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$STUDIO_DOMAIN} {
+	encode zstd gzip
+
+	# Uploads go through Server Actions; allow the largest PDF or image plus overhead.
+	request_body {
+		max_size 30MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy {$STUDIO_UPSTREAM:app:3001}
+}
