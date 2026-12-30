@@ -48,7 +48,7 @@ Most AI posting tools write something plausible and publish it. This studio take
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/overview.webp" alt="Overview: the review queue, pipeline counts, recent sources and studio setup"></td>
+    <td width="50%"><img src="docs/images/screenshots/overview.webp" alt="Overview: KPI cards, the review queue, recent sources and studio setup"></td>
     <td width="50%"><img src="docs/images/screenshots/create.webp" alt="Create: start from a link, pasted text, a PDF or a YouTube video"></td>
   </tr>
   <tr>
@@ -68,7 +68,7 @@ Most AI posting tools write something plausible and publish it. This studio take
 <details>
 <summary><b>Draft review</b>: a full source page with a LinkedIn post and an X thread</summary>
 <br>
-<img src="docs/images/screenshots/review.webp" alt="Source page with an approved LinkedIn draft saved in Typefully and an X thread awaiting approval, each with images">
+<img src="docs/images/screenshots/review.webp" alt="Draft review: an approved LinkedIn draft synced to Typefully and an X thread shown as post cards with length counters">
 </details>
 
 <details>
@@ -326,7 +326,7 @@ The full plan, with progress and the risk register, is in [docs/roadmap.md](docs
 | [docs/architecture.md](docs/architecture.md) | Target design, platform constraints, and the defect log from the re-audit |
 | [docs/decisions.md](docs/decisions.md) | Architecture decision records, including the Motia/iii pin and engine constraints |
 | [docs/roadmap.md](docs/roadmap.md) | Phased plan, risk register, progress and next actions |
-| [docs/design-system.md](docs/design-system.md) | The studio's Signal design system: colour, type, components and the rules behind them |
+| [docs/design-system.md](docs/design-system.md) | The studio's Lime design system: colour, type, components and the rules behind them |
 | [.github/SECURITY.md](.github/SECURITY.md) | Security model and how to report a vulnerability |
 | [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) | Local setup, code layout and conventions |
 

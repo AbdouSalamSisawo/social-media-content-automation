@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Icon, type IconName } from '@/components/icons'
-import { Alert, Badge, ButtonLink, Card, CardHeader, EmptyState, IconTile, Meta, SourceTile, type Tone, cx } from '@/components/ui'
+import { Alert, Badge, ButtonLink, Card, CardHeader, EmptyState, Eyebrow, Meta, SourceTile, Sparkline, Stat, type Tone, cx } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import { materialStatus, relativeTime, runStatus, sourceTypeName, stepLabel } from '@/lib/format'
 import type { MaterialList, Overview, Readiness } from '@/lib/types'
@@ -22,6 +22,9 @@ export default async function OverviewPage() {
   const n = (key: string) => counts[key] ?? 0
   const toReview = list.ok ? list.data.materials.filter((m) => m.awaiting_approval_count > 0) : []
   const waiting = n('awaiting_approval')
+  const perDay = list.ok ? sourcesPerDay(list.data.materials.map((m) => m.created_at), 14) : []
+  const setup = readinessRows(readiness)
+  const setupReady = setup.filter((r) => r.state === 'ready').length
 
   return (
     <>
@@ -38,51 +41,73 @@ export default async function OverviewPage() {
         </div>
       )}
 
+      {/* Key numbers, each linking to where it comes from. */}
+      <section aria-label="Key numbers" className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Stat label="Sources" value={n('materials').toLocaleString('en')} href="/materials" icon="sources" hint={n('materials_failed') ? <span className="text-danger">{n('materials_failed')} could not be imported</span> : 'Links, text, PDFs and videos'}>
+          <Sparkline values={perDay} label="Sources added per day over the last 14 days" className="mt-4" />
+        </Stat>
+        <Stat
+          label="Awaiting approval"
+          value={waiting.toLocaleString('en')}
+          href="/materials"
+          icon="eye"
+          tone={waiting > 0 ? 'warning' : 'neutral'}
+          hint={waiting > 0 ? 'Read each against its source' : 'Nothing is waiting for you'}
+        />
+        <Stat label="Drafts written" value={n('drafts').toLocaleString('en')} href="/materials" icon="sparkles" tone="ai" hint={`${n('campaigns')} campaigns, ${n('media_assets')} images`} />
+        <Stat label="Integrations" value={`${setupReady}/${setup.length}`} icon="plug" tone={setupReady === setup.length ? 'lime' : 'neutral'} hint={setupReady === setup.length ? 'Everything is set up' : 'Set in .env on the server'}>
+          <div className="mt-4 flex h-1.5 gap-1" aria-hidden>
+            {setup.map((r) => (
+              <span key={r.label} className={cx('flex-1 rounded-full', r.state === 'ready' ? 'bg-lime' : r.state === 'check' ? 'bg-[#e08a12]' : 'bg-sunken')} />
+            ))}
+          </div>
+        </Stat>
+      </section>
+
       {/* Two columns on wide screens; on narrow ones the panels interleave by importance. */}
-      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start">
+      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start">
         <div className="contents min-w-0 xl:block xl:space-y-6">
         {/* The review queue: the one thing that needs a person. */}
-        <section aria-labelledby="queue-title" className="order-1 overflow-hidden rounded-panel bg-shell text-shell-text shadow-raised">
-          <div className="flex flex-wrap items-end justify-between gap-4 px-6 pt-6 pb-5">
+        <section aria-labelledby="queue-title" className="relative order-1 overflow-hidden rounded-panel bg-shell text-shell-text shadow-raised">
+          <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-lime/25 blur-3xl" />
+          <div className="relative flex flex-wrap items-end justify-between gap-4 px-7 pt-7 pb-6">
             <div>
-              <h2 id="queue-title" className="text-sm font-medium text-shell-muted">
-                Review queue
-              </h2>
-              <p className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-white">
+              <Eyebrow tone="dark">
+                <span id="queue-title">Review queue</span>
+              </Eyebrow>
+              <p className="mt-4 text-[1.75rem] leading-tight font-semibold tracking-[-0.035em] text-white">
                 {waiting === 0 ? 'Nothing is waiting for you' : waiting === 1 ? 'One draft is waiting for you' : `${waiting} drafts are waiting for you`}
               </p>
-              <p className="mt-1 max-w-lg text-sm text-shell-muted">
+              <p className="mt-2 max-w-lg text-sm leading-relaxed text-shell-muted">
                 {waiting === 0
                   ? 'New drafts land here as soon as they are written. Nothing is posted until you approve it.'
                   : 'Read each one against its source, edit if needed, then approve it to send it to Typefully.'}
               </p>
             </div>
             {waiting === 0 && (
-              <ButtonLink href="/create" icon="plus" className="bg-accent-bright text-shell hover:bg-[#62d4c6]">
-                Create drafts
+              <ButtonLink href="/create" icon="plus" variant="lime">
+                Create content
               </ButtonLink>
             )}
           </div>
           {toReview.length > 0 && (
-            <ul className="space-y-px border-t border-shell-line bg-shell-line">
+            <ul className="relative space-y-2 px-4 pb-4">
               {toReview.slice(0, 5).map((m) => (
                 <li key={m.id}>
-                  <Link href={`/materials/${m.id}`} className="group flex items-center gap-4 bg-shell px-6 py-3.5 transition-colors hover:bg-shell-raised">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-control bg-shell-raised text-accent-bright ring-1 ring-shell-line">
+                  <Link href={`/materials/${m.id}`} className="group flex items-center gap-4 rounded-card border border-shell-line bg-shell-raised px-4 py-3.5 transition-colors hover:border-lime/40">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-shell text-lime ring-1 ring-shell-line">
                       <Icon name={sourceIconFor(m.source_type)} size={17} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-white">{m.title || m.source_url || 'Untitled'}</p>
-                      <p className="mt-0.5 truncate text-[0.8125rem] text-shell-muted">
-                        {m.campaign_title ?? sourceTypeName(m.source_type)}
-                      </p>
+                      <p className="mt-0.5 truncate text-[0.8125rem] text-shell-muted">{m.campaign_title ?? sourceTypeName(m.source_type)}</p>
                     </div>
-                    <span className="hidden rounded-full bg-[#3a2a0d] px-2.5 py-1 text-xs font-medium text-[#f6c87a] sm:inline">
+                    <span className="hidden h-6 items-center rounded-full border border-[#5c4210] bg-[#2a1f08] px-2.5 text-xs font-medium text-[#f6c87a] sm:inline-flex">
                       {m.awaiting_approval_count === 1 ? '1 draft' : `${m.awaiting_approval_count} drafts`}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-sm font-medium text-accent-bright">
+                    <span className="inline-flex h-8 items-center gap-1 rounded-full bg-lime px-3.5 text-[0.8125rem] font-medium text-ink">
                       Review
-                      <Icon name="chevronRight" size={16} className="transition-transform group-hover:translate-x-0.5" />
+                      <Icon name="chevronRight" size={15} className="transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </Link>
                 </li>
@@ -91,81 +116,81 @@ export default async function OverviewPage() {
           )}
         </section>
 
-          <Card className="order-3">
-            <CardHeader
-              icon="sources"
-              title="Recent sources"
-              description="What you turned into drafts lately"
-              action={
-                <Link href="/materials" className="shrink-0 rounded-control text-[0.8125rem] font-medium text-accent hover:text-accent-strong">
-                  All sources
-                </Link>
-              }
-            />
-            {recentMaterials.length === 0 ? (
-              <EmptyState icon="sources" title="No sources yet" action={<ButtonLink href="/create" icon="plus" size="sm">Add your first source</ButtonLink>}>
-                Start from a link, pasted text, a PDF or a YouTube video.
-              </EmptyState>
-            ) : (
-              <ul className="divide-y divide-line">
-                {recentMaterials.map((m) => {
-                  const status = materialStatus[m.status] ?? { label: m.status, tone: 'neutral' as const }
-                  return (
-                    <li key={m.id}>
-                      <Link href={`/materials/${m.id}`} className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-raised">
-                        <SourceTile type={m.source_type} size="sm" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-ink">{m.title || 'Untitled'}</p>
-                          <Meta className="mt-0.5">
-                            <span>{sourceTypeName(m.source_type)}</span>
-                            <span>{relativeTime(m.created_at)}</span>
-                            {m.error_message && <span className="truncate text-danger">{m.error_message}</span>}
-                          </Meta>
-                        </div>
-                        <Badge tone={status.tone}>{status.label}</Badge>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </Card>
-
-          <Card className="order-4">
-            <CardHeader icon="clock" title="Activity" description={`What the studio did, in ${user.timezone} time`} />
-            {recentRuns.length === 0 ? (
-              <EmptyState icon="clock" title="No activity yet" compact>
-                Imports, drafts and Typefully saves are logged here.
-              </EmptyState>
-            ) : (
-              <ol className="px-5 py-2">
-                {recentRuns.map((run, i) => {
-                  const status = runStatus[run.status] ?? { label: run.status, tone: 'neutral' as const }
-                  const last = i === recentRuns.length - 1
-                  return (
-                    <li key={run.id ?? i} className="relative flex gap-3.5 py-2.5">
-                      {!last && <span aria-hidden className="absolute top-8 bottom-[-0.375rem] left-[0.6875rem] w-px bg-line" />}
-                      <RunDot tone={status.tone} running={run.status === 'running'} />
+        <Card className="order-2 min-w-0">
+          <CardHeader
+            icon="sources"
+            title="Recent sources"
+            description="What you turned into drafts lately"
+            action={
+              <ButtonLink href="/materials" variant="secondary" size="sm" className="shrink-0">
+                All sources
+              </ButtonLink>
+            }
+          />
+          {recentMaterials.length === 0 ? (
+            <EmptyState icon="sources" title="No sources yet" action={<ButtonLink href="/create" icon="plus" size="sm">Add your first source</ButtonLink>}>
+              Start from a link, pasted text, a PDF or a YouTube video.
+            </EmptyState>
+          ) : (
+            <ul className="space-y-1 p-2">
+              {recentMaterials.map((m) => {
+                const status = materialStatus[m.status] ?? { label: m.status, tone: 'neutral' as const }
+                return (
+                  <li key={m.id}>
+                    <Link href={`/materials/${m.id}`} className="flex items-center gap-3.5 rounded-[1rem] px-4 py-3 transition-colors hover:bg-raised">
+                      <SourceTile type={m.source_type} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm text-ink">{run.message || stepLabel(run.step_name)}</p>
+                        <p className="truncate text-sm font-medium text-ink">{m.title || 'Untitled'}</p>
                         <Meta className="mt-0.5">
-                          <span>{stepLabel(run.step_name)}</span>
-                          <span>{relativeTime(run.created_at)}</span>
+                          <span>{sourceTypeName(m.source_type)}</span>
+                          <span>{relativeTime(m.created_at)}</span>
+                          {m.error_message && <span className="truncate text-danger">{m.error_message}</span>}
                         </Meta>
-                        {run.error_message && <p className="mt-1 text-[0.8125rem] text-danger">{run.error_message}</p>}
                       </div>
-                      <span className="sr-only">{status.label}</span>
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
-          </Card>
+                      <Badge tone={status.tone}>{status.label}</Badge>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
+
         </div>
 
         <div className="contents xl:block xl:space-y-6">
-          <Pipeline counts={counts} />
-          <ReadinessCard readiness={readiness} />
+        <ReadinessCard rows={setup} ready={setupReady} />
+
+        <Card className="order-4 min-w-0">
+          <CardHeader icon="clock" title="Activity" description={`What the studio did, in ${user.timezone} time`} />
+          {recentRuns.length === 0 ? (
+            <EmptyState icon="clock" title="No activity yet" compact>
+              Imports, drafts and Typefully saves are logged here.
+            </EmptyState>
+          ) : (
+            <ol className="px-6 py-3">
+              {recentRuns.map((run, i) => {
+                const status = runStatus[run.status] ?? { label: run.status, tone: 'neutral' as const }
+                const last = i === recentRuns.length - 1
+                return (
+                  <li key={run.id ?? i} className="relative flex gap-3.5 py-2.5">
+                    {!last && <span aria-hidden className="absolute top-8 bottom-[-0.375rem] left-[0.6875rem] w-px bg-line" />}
+                    <RunDot tone={status.tone} running={run.status === 'running'} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-ink">{run.message || stepLabel(run.step_name)}</p>
+                      <Meta className="mt-0.5">
+                        <span>{stepLabel(run.step_name)}</span>
+                        <span>{relativeTime(run.created_at)}</span>
+                      </Meta>
+                      {run.error_message && <p className="mt-1 text-[0.8125rem] text-danger">{run.error_message}</p>}
+                    </div>
+                    <span className="sr-only">{status.label}</span>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </Card>
         </div>
       </div>
     </>
@@ -174,11 +199,15 @@ export default async function OverviewPage() {
 
 function Heading({ firstName }: { firstName?: string }) {
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] text-ink">{firstName ? `Welcome back, ${firstName}` : 'Overview'}</h1>
-        <p className="mt-1.5 text-[0.9375rem] text-muted">What is waiting for you, and what the studio has been doing.</p>
+        <Eyebrow className="mb-3">Overview</Eyebrow>
+        <h1 className="text-[2rem] leading-[1.1] font-semibold tracking-[-0.04em] text-ink sm:text-[2.5rem]">{firstName ? `Welcome back, ${firstName}` : 'Overview'}</h1>
+        <p className="mt-2 text-[0.9375rem] text-muted">What is waiting for you, and what the studio has been doing.</p>
       </div>
+      <ButtonLink href="/create" icon="plus" size="lg">
+        Create content
+      </ButtonLink>
     </header>
   )
 }
@@ -186,51 +215,16 @@ function Heading({ firstName }: { firstName?: string }) {
 const SOURCE_ICON: Record<string, IconName> = { url: 'link', text: 'text', pdf: 'pdf', youtube: 'youtube' }
 const sourceIconFor = (t: string): IconName => SOURCE_ICON[t] ?? 'pdf'
 
-/** The path every source takes, with the real count at each stage. */
-function Pipeline({ counts }: { counts: Record<string, number> }) {
-  const n = (key: string) => counts[key] ?? 0
-  const stages: Array<{ label: string; value: number; note?: string; icon: IconName; tone: 'neutral' | 'ai' | 'warning'; href: string }> = [
-    {
-      label: 'Sources imported',
-      value: n('materials'),
-      note: n('materials_failed') ? `${n('materials_failed')} failed` : undefined,
-      icon: 'sources',
-      tone: 'neutral',
-      href: '/materials',
-    },
-    { label: 'Drafts written', value: n('drafts'), icon: 'sparkles', tone: 'ai', href: '/materials' },
-    { label: 'Waiting for review', value: n('awaiting_approval'), icon: 'eye', tone: 'warning', href: '/materials' },
-  ]
-  return (
-    <Card className="order-2">
-      <CardHeader icon="layers" title="Pipeline" description="Every draft starts from one source" />
-      <ol className="px-5 py-3">
-        {stages.map((s, i) => (
-          <li key={s.label} className="relative flex items-center gap-3.5 py-2.5">
-            {i < stages.length - 1 && <span aria-hidden className="absolute top-[2.65rem] bottom-[-0.6rem] left-[1.0625rem] w-px bg-line" />}
-            <IconTile name={s.icon} tone={s.tone === 'ai' ? 'ai' : s.tone === 'warning' && s.value > 0 ? 'warning' : 'neutral'} />
-            <div className="min-w-0 flex-1">
-              <p className="text-[0.8125rem] text-muted">{s.label}</p>
-              {s.note && <p className="text-xs text-danger">{s.note}</p>}
-            </div>
-            <Link href={s.href} className="text-xl font-semibold tabular-nums tracking-[-0.02em] text-ink hover:text-accent">
-              {s.value.toLocaleString('en')}
-            </Link>
-          </li>
-        ))}
-      </ol>
-      <dl className="grid grid-cols-2 border-t border-line">
-        <Link href="/campaigns" className="border-r border-line px-5 py-3 transition-colors hover:bg-raised">
-          <dt className="text-[0.8125rem] text-muted">Campaigns</dt>
-          <dd className="text-lg font-semibold tabular-nums text-ink">{n('campaigns')}</dd>
-        </Link>
-        <Link href="/media" className="px-5 py-3 transition-colors hover:bg-raised">
-          <dt className="text-[0.8125rem] text-muted">Images</dt>
-          <dd className="text-lg font-semibold tabular-nums text-ink">{n('media_assets')}</dd>
-        </Link>
-      </dl>
-    </Card>
-  )
+/** Sources added on each of the last `days` days, oldest first, from real timestamps. */
+function sourcesPerDay(createdAt: string[], days: number) {
+  const dayMs = 86_400_000
+  const today = Math.floor(Date.now() / dayMs)
+  const buckets = new Array<number>(days).fill(0)
+  for (const t of createdAt) {
+    const age = today - Math.floor(new Date(t).getTime() / dayMs)
+    if (age >= 0 && age < days) buckets[days - 1 - age]! += 1
+  }
+  return buckets
 }
 
 function RunDot({ tone, running }: { tone: Tone; running: boolean }) {
@@ -256,9 +250,11 @@ const READINESS_BADGE: Record<ReadinessState, { label: string; tone: Tone }> = {
   missing: { label: 'Not set up', tone: 'neutral' },
 }
 
-function ReadinessCard({ readiness }: { readiness: Readiness }) {
+type ReadinessRow = { label: string; state: ReadinessState; detail?: string; icon: IconName }
+
+function readinessRows(readiness: Readiness): ReadinessRow[] {
   const state = (ready: boolean): ReadinessState => (ready ? 'ready' : 'missing')
-  const rows: Array<{ label: string; state: ReadinessState; detail?: string; icon: IconName }> = [
+  return [
     {
       label: 'AI writing',
       icon: 'cpu',
@@ -271,25 +267,22 @@ function ReadinessCard({ readiness }: { readiness: Readiness }) {
     { label: 'Token encryption', icon: 'key', state: state(readiness.tokenEncryption) },
     { label: 'Typefully drafts', icon: 'send', state: state(Boolean(readiness.publishing.typefully)), detail: 'LinkedIn and X' },
   ]
-  const ready = rows.filter((r) => r.state === 'ready').length
+}
+
+function ReadinessCard({ rows, ready }: { rows: ReadinessRow[]; ready: number }) {
   return (
-    <Card className="order-5">
+    <Card className="order-3 min-w-0">
       <CardHeader icon="plug" title="Studio setup" description={`${ready} of ${rows.length} ready. Set in .env on the server.`} />
-      <div className="px-5 pt-3">
-        <div className="flex h-1.5 gap-1" aria-hidden>
-          {rows.map((r) => (
-            <span key={r.label} className={cx('flex-1 rounded-full', r.state === 'ready' ? 'bg-accent' : r.state === 'check' ? 'bg-warning' : 'bg-sunken')} />
-          ))}
-        </div>
-      </div>
-      <ul className="px-2 py-2">
+      <ul className="space-y-1 p-2">
         {rows.map((row) => {
           const badge = READINESS_BADGE[row.state]
           return (
-            <li key={row.label} className="flex items-center gap-3 rounded-control px-3 py-2">
-              <Icon name={row.icon} size={16} className="text-subtle" />
+            <li key={row.label} className="flex items-center gap-3 rounded-[1rem] px-4 py-2.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-ink ring-1 ring-line">
+                <Icon name={row.icon} size={15} />
+              </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-ink">{row.label}</p>
+                <p className="text-sm font-medium text-ink">{row.label}</p>
                 {row.detail && <p className="truncate text-xs text-muted">{row.detail}</p>}
               </div>
               <Badge tone={badge.tone}>{badge.label}</Badge>
@@ -297,8 +290,8 @@ function ReadinessCard({ readiness }: { readiness: Readiness }) {
           )
         })}
       </ul>
-      <p className="flex gap-2 border-t border-line px-5 py-3 text-xs leading-relaxed text-muted">
-        <Icon name="info" size={14} className="mt-px text-subtle" />
+      <p className="flex gap-2 border-t border-line px-6 py-4 text-xs leading-relaxed text-muted">
+        <Icon name="info" size={14} className="mt-px shrink-0 text-subtle" />
         Approved drafts go to Typefully unscheduled. Scheduling and direct posting to each network are not built yet.
       </p>
     </Card>

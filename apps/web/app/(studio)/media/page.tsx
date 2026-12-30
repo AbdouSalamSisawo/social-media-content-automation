@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Alert, Button, Card, EmptyState, PageHeader, SearchInput, Select, buttonClass, cx } from '@/components/ui'
+import { Alert, Button, Card, EmptyState, FilterBar, PageHeader, SearchInput, SegmentedLinks, Select, buttonClass } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import type { CampaignList, MediaAsset } from '@/lib/types'
 import { MediaCard } from './media-card'
@@ -41,13 +41,21 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader
+        eyebrow="Library"
         title="Media"
         description="Images to attach to posts. Alt text travels with each image to Typefully."
         action={
           res.ok && !archived ? (
-            <span className="text-[0.8125rem] text-muted tabular-nums">
-              {res.data.assets.length === 1 ? '1 image' : `${res.data.assets.length} images`}
-              {res.data.assets.some((a) => !a.alt_text) && `, ${res.data.assets.filter((a) => !a.alt_text).length} without alt text`}
+            <span className="flex flex-wrap items-center gap-2 text-[0.8125rem] tabular-nums">
+              <span className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-3.5 font-medium text-ink">
+                {res.data.assets.length === 1 ? '1 image' : `${res.data.assets.length} images`}
+              </span>
+              {res.data.assets.some((a) => !a.alt_text) && (
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#f2c98a] bg-warning-soft px-3.5 font-medium text-warning">
+                  <span aria-hidden className="size-1.5 rounded-full bg-[#e08a12]" />
+                  {res.data.assets.filter((a) => !a.alt_text).length} without alt text
+                </span>
+              )}
             </span>
           ) : undefined
         }
@@ -61,49 +69,41 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
-          <div className="mb-5 flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-2 shadow-card">
-            <nav aria-label="Library view" className="flex rounded-control bg-sunken p-0.5 text-sm">
-              {(['active', 'archived'] as const).map((s) => {
-                const current = (s === 'archived') === archived
-                return (
-                  <Link
-                    key={s}
-                    href={viewHref(s)}
-                    aria-current={current ? 'page' : undefined}
-                    className={cx('rounded-[0.375rem] px-3 py-1.5 font-medium transition-colors', current ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink')}
-                  >
-                    {s === 'active' ? 'Library' : 'Archived'}
-                  </Link>
-                )
-              })}
-            </nav>
-            <form role="search" action="/media" className="flex flex-1 flex-wrap items-center gap-2">
-              {archived && <input type="hidden" name="status" value="archived" />}
-              <SearchInput label="Search images" name="search" placeholder="Search file names and alt text" defaultValue={query.get('search') ?? ''} maxLength={100} />
-              {campaigns.length > 0 && (
-                <label>
-                  <span className="sr-only">Campaign</span>
-                  <Select name="campaign" defaultValue={query.get('campaign') ?? ''} className="w-44">
-                    <option value="">Any campaign</option>
-                    <option value="none">Not in a campaign</option>
-                    {campaigns.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.title}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-              )}
-              <Button type="submit" variant="secondary" icon="funnel">
-                Filter
-              </Button>
-              {filtered && (
-                <Link href={archived ? '/media?status=archived' : '/media'} className={buttonClass({ variant: 'ghost' })}>
-                  Clear
-                </Link>
-              )}
-            </form>
-          </div>
+          <SegmentedLinks
+            label="Library view"
+            className="mb-4"
+            items={(['active', 'archived'] as const).map((v) => ({
+              href: viewHref(v),
+              label: v === 'active' ? 'Library' : 'Archived',
+              current: (v === 'archived') === archived,
+            }))}
+          />
+          <FilterBar action="/media" label="Filter images">
+            {archived && <input type="hidden" name="status" value="archived" />}
+            <SearchInput label="Search images" name="search" placeholder="Search file names and alt text" defaultValue={query.get('search') ?? ''} maxLength={100} />
+            {campaigns.length > 0 && (
+              <label>
+                <span className="sr-only">Campaign</span>
+                <Select name="campaign" defaultValue={query.get('campaign') ?? ''} className="w-44">
+                  <option value="">Any campaign</option>
+                  <option value="none">Not in a campaign</option>
+                  {campaigns.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            )}
+            <Button type="submit" variant="secondary" icon="funnel">
+              Filter
+            </Button>
+            {filtered && (
+              <Link href={archived ? '/media?status=archived' : '/media'} className={buttonClass({ variant: 'ghost' })}>
+                Clear
+              </Link>
+            )}
+          </FilterBar>
 
           {!res.ok ? (
             <Alert title="Images could not be loaded">{res.error}</Alert>
@@ -121,7 +121,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
               </EmptyState>
             </Card>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4 sm:gap-5">
               {res.data.assets.map((asset, i, all) => (
                 <MediaCard
                   key={`${asset.id}:${asset.alt_text}:${asset.campaign_id}`}

@@ -78,12 +78,12 @@ export function DraftImages({
             {draft.media_asset_ids.map((id, i) => {
               const img = attached[i];
               return (
-                <li key={id} className="w-28 space-y-1.5">
+                <li key={id} className="relative w-28">
                   <Thumb id={id} alt={img?.alt_text ?? ""} />
-                  {img && !img.alt_text && (
-                    <Badge tone="warning">No alt text</Badge>
-                  )}
-                  {img?.status === "archived" && <Badge>Archived</Badge>}
+                  <div className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap gap-1">
+                    {img && !img.alt_text && <AltWarning />}
+                    {img?.status === "archived" && <Badge>Archived</Badge>}
+                  </div>
                 </li>
               );
             })}
@@ -109,7 +109,7 @@ export function DraftImages({
   return (
     <form
       action={action}
-      className="space-y-4 rounded-card border border-line bg-raised p-4"
+      className="space-y-4 rounded-card border border-line bg-raised p-4 sm:p-5"
     >
       <input type="hidden" name="revision" value={draft.revision} />
       {selected.map((id) => (
@@ -117,7 +117,7 @@ export function DraftImages({
       ))}
       <div className="flex items-baseline justify-between">
         <p className="text-sm font-semibold text-ink">Images to post</p>
-        <p className="text-xs text-muted tabular-nums">
+        <p className="inline-flex h-6 items-center rounded-full border border-line bg-surface px-2.5 text-xs text-muted tabular-nums">
           {selected.length}/{max}
           {draft.platform === "x" && " · posted with the first post"}
         </p>
@@ -132,24 +132,31 @@ export function DraftImages({
         <ol className="flex flex-wrap gap-2">
           {selected.map((id, i) => (
             <li key={id} className="relative w-28 space-y-1">
-              <span className="absolute top-1.5 left-1.5 z-10 grid size-5 place-items-center rounded-full bg-shell text-[0.6875rem] font-semibold text-white tabular-nums">
+              <span className="absolute top-1.5 left-1.5 z-10 grid size-5 place-items-center rounded-full bg-ink text-[0.6875rem] font-semibold text-lime tabular-nums">
                 {i + 1}
               </span>
-              <Thumb id={id} alt={byId.get(id)?.alt_text ?? ""} />
+              <div className="relative">
+                <Thumb id={id} alt={byId.get(id)?.alt_text ?? ""} />
+                {byId.has(id) && !byId.get(id)?.alt_text && (
+                  <div className="absolute inset-x-1.5 bottom-1.5">
+                    <AltWarning />
+                  </div>
+                )}
+              </div>
               <div className="flex items-center justify-between text-xs">
                 <button
                   type="button"
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                   aria-label="Move earlier"
-                  className="grid size-6 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink disabled:opacity-30"
+                  className="grid size-6 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink disabled:opacity-30"
                 >
                   <Icon name="chevronLeft" size={14} />
                 </button>
                 <button
                   type="button"
                   onClick={() => toggle(id)}
-                  className="rounded-control px-1.5 text-muted hover:bg-danger-soft hover:text-danger"
+                  className="rounded-full px-2 py-0.5 text-muted hover:bg-danger-soft hover:text-danger"
                 >
                   Remove
                 </button>
@@ -158,7 +165,7 @@ export function DraftImages({
                   disabled={i === selected.length - 1}
                   onClick={() => move(i, 1)}
                   aria-label="Move later"
-                  className="grid size-6 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink disabled:opacity-30"
+                  className="grid size-6 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink disabled:opacity-30"
                 >
                   <Icon name="chevronRight" size={14} />
                 </button>
@@ -182,26 +189,35 @@ export function DraftImages({
         ) : (
           <ul className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2 overflow-y-auto">
             {available.map((img) => (
-              <li key={img.id}>
+              <li key={img.id} className="relative">
                 <button
                   type="button"
                   disabled={selected.length >= max}
                   onClick={() => toggle(img.id)}
                   title={img.alt_text || img.file_name}
-                  className="block w-full rounded-control ring-accent ring-offset-2 ring-offset-raised transition-shadow hover:ring-2 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="block w-full rounded-card ring-lime-deep ring-offset-2 ring-offset-raised transition-shadow hover:ring-2 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Thumb
                     id={img.id}
-                    alt={`Add ${img.alt_text || img.file_name}`}
+                    alt={`Add ${img.alt_text || img.file_name}${img.alt_text ? "" : " (no alt text)"}`}
                   />
                 </button>
+                {!img.alt_text && (
+                  <span
+                    aria-hidden
+                    title="No alt text"
+                    className="pointer-events-none absolute top-1 right-1 grid size-5 place-items-center rounded-full border border-[#f2c98a] bg-warning-soft text-warning"
+                  >
+                    <Icon name="alert" size={11} />
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
         <Button type="submit" name="action" value="media" icon="check" disabled={pending}>
           {pending ? "Saving…" : "Save images"}
         </Button>
@@ -234,8 +250,18 @@ function Thumb({ id, alt }: { id: string; alt: string }) {
       alt={alt}
       loading="lazy"
       className={cx(
-        "aspect-square w-full rounded-control border border-line bg-sunken object-cover",
+        "aspect-square w-full rounded-card border border-line bg-sunken object-cover",
       )}
     />
+  );
+}
+
+/** Images without alt text are posted unreadable to screen readers; flag them where they are chosen. */
+function AltWarning() {
+  return (
+    <span className="inline-flex h-5 items-center gap-1 rounded-full border border-[#f2c98a] bg-warning-soft px-1.5 text-[0.6875rem] font-medium text-warning shadow-card">
+      <Icon name="alert" size={10} />
+      No alt text
+    </span>
   );
 }

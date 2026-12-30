@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Icon } from '@/components/icons'
-import { Alert, Badge, Button, ButtonLink, Card, EmptyState, FilterBar, PageHeader, PlatformBadge, SearchInput, Select, buttonClass, cx } from '@/components/ui'
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, FilterBar, PageHeader, PlatformChip, SearchInput, SegmentedLinks, Select, buttonClass, cx } from '@/components/ui'
 import { apiRequest } from '@/lib/api'
 import { campaignStatus, dateRange, platformName, relativeTime } from '@/lib/format'
 import type { CampaignList } from '@/lib/types'
@@ -19,10 +19,19 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   }
   const filtered = query.size > 0
   const res = await apiRequest<CampaignList>(`/api/campaigns${filtered ? `?${query}` : ''}`)
+  // Status tabs keep the other filters.
+  const statusHref = (status: string) => {
+    const next = new URLSearchParams(query)
+    if (status) next.set('status', status)
+    else next.delete('status')
+    return next.size > 0 ? `/campaigns?${next}` : '/campaigns'
+  }
+  const currentStatus = query.get('status') ?? ''
 
   return (
     <>
       <PageHeader
+        eyebrow="Library"
         title="Campaigns"
         description="Group sources and drafts around a launch, an event or a theme."
         action={
@@ -36,19 +45,16 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         <Alert title="Campaigns could not be loaded">{res.error}</Alert>
       ) : (
         <>
+          <SegmentedLinks
+            label="Campaign status"
+            className="mb-4 max-w-full overflow-x-auto"
+            items={[{ href: statusHref(''), label: 'All', current: currentStatus === '' }].concat(
+              Object.entries(campaignStatus).map(([value, s]) => ({ href: statusHref(value), label: s.label, current: currentStatus === value })),
+            )}
+          />
           <FilterBar action="/campaigns" label="Filter campaigns">
+            {currentStatus && <input type="hidden" name="status" value={currentStatus} />}
             <SearchInput label="Search campaigns" name="search" placeholder="Search title or description" defaultValue={query.get('search') ?? ''} maxLength={100} />
-            <label>
-              <span className="sr-only">Status</span>
-              <Select name="status" defaultValue={query.get('status') ?? ''} className="w-36">
-                <option value="">Any status</option>
-                {Object.entries(campaignStatus).map(([value, s]) => (
-                  <option key={value} value={value}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
             {res.data.categories.length > 1 && (
               <label>
                 <span className="sr-only">Category</span>
@@ -101,16 +107,16 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                     <Link
                       href={`/campaigns/${c.id}`}
                       className={cx(
-                        'group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-raised',
+                        'group flex h-full flex-col overflow-hidden rounded-panel border border-line bg-surface shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-ink/15 hover:shadow-raised',
                         c.status === 'archived' && 'opacity-75',
                       )}
                     >
-                      <div className="flex-1 px-5 pt-4 pb-4">
+                      <div className="flex-1 px-6 pt-5 pb-5">
                         <div className="flex items-center justify-between gap-3">
                           <Badge tone={status.tone}>{status.label}</Badge>
                           <span className="text-xs text-subtle">Updated {relativeTime(c.updated_at)}</span>
                         </div>
-                        <h2 className="mt-3 text-base font-semibold tracking-[-0.01em] text-ink group-hover:text-accent-strong">{c.title}</h2>
+                        <h2 className="mt-4 text-lg font-semibold tracking-[-0.025em] text-ink">{c.title}</h2>
                         <p className="mt-0.5 text-[0.8125rem] text-muted">{c.category}</p>
                         {c.description && <p className="mt-2.5 line-clamp-2 text-[0.8125rem] leading-relaxed text-muted">{c.description}</p>}
                         <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem] text-muted">
@@ -119,26 +125,26 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                             {dateRange(c.start_date, c.end_date)}
                           </span>
                           {c.target_platforms.length > 0 && (
-                            <span className="inline-flex items-center gap-1" aria-label={`Platforms: ${c.target_platforms.map(platformName).join(', ')}`}>
+                            <span className="inline-flex flex-wrap items-center gap-1.5" aria-label={`Platforms: ${c.target_platforms.map(platformName).join(', ')}`}>
                               {c.target_platforms.map((p) => (
-                                <PlatformBadge key={p} platform={p} size="sm" />
+                                <PlatformChip key={p} platform={p} label={platformName(p)} />
                               ))}
                             </span>
                           )}
                         </div>
                       </div>
-                      <dl className="grid grid-cols-3 border-t border-line text-center">
-                        <div className="px-3 py-2.5">
+                      <dl className="grid grid-cols-3 gap-2 px-3 pb-3">
+                        <div className="rounded-[1rem] bg-raised px-3 py-3">
                           <dt className="text-xs text-muted">Sources</dt>
-                          <dd className="text-sm font-semibold text-ink tabular-nums">{c.material_count}</dd>
+                          <dd className="mt-0.5 text-xl font-semibold tracking-[-0.03em] text-ink tabular-nums">{c.material_count}</dd>
                         </div>
-                        <div className="border-x border-line px-3 py-2.5">
+                        <div className="rounded-[1rem] bg-raised px-3 py-3">
                           <dt className="text-xs text-muted">Drafts</dt>
-                          <dd className="text-sm font-semibold text-ink tabular-nums">{c.draft_count}</dd>
+                          <dd className="mt-0.5 text-xl font-semibold tracking-[-0.03em] text-ink tabular-nums">{c.draft_count}</dd>
                         </div>
-                        <div className={cx('px-3 py-2.5', c.awaiting_approval_count > 0 && 'bg-warning-soft/60')}>
+                        <div className={cx('rounded-[1rem] px-3 py-3', c.awaiting_approval_count > 0 ? 'bg-warning-soft' : 'bg-raised')}>
                           <dt className="text-xs text-muted">To review</dt>
-                          <dd className={cx('text-sm font-semibold tabular-nums', c.awaiting_approval_count > 0 ? 'text-warning' : 'text-ink')}>
+                          <dd className={cx('mt-0.5 text-xl font-semibold tracking-[-0.03em] tabular-nums', c.awaiting_approval_count > 0 ? 'text-warning' : 'text-ink')}>
                             {c.awaiting_approval_count}
                           </dd>
                         </div>

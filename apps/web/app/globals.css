@@ -1,63 +1,82 @@
 @import 'tailwindcss';
 
-/* Signal design system. Components use these token names (bg-surface,
-   text-muted, bg-ai-soft, ...) rather than raw colours, so the theme changes in
-   one place. See docs/design-system.md for the reasoning behind each choice. */
+/* Studio design tokens. Components use these names (bg-surface, text-muted,
+   bg-ai-soft, ...) rather than raw colours, so the theme changes in one place.
+   The look follows a light, pill-shaped SaaS style: an off-white canvas, white
+   cards with hairline borders, near-black primary actions and a lime accent
+   used sparingly. See docs/design-system.md for the reasoning. */
 @theme {
   /* Geist and Geist Mono are self-hosted by next/font in app/layout.tsx. */
   --font-sans: var(--font-geist), 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
   --font-mono: var(--font-geist-mono), 'Cascadia Code', ui-monospace, Menlo, Consolas, monospace;
 
-  /* Neutrals: cool mist surfaces, blue-ink text. */
-  --color-canvas: #eef2f3;
+  /* Neutrals: off-white canvas, white cards, near-black ink. */
+  --color-canvas: #f4f4f5;
   --color-surface: #ffffff;
-  --color-raised: #f7f9fa;
-  --color-sunken: #e6ecee;
-  --color-line: #dbe3e6;
-  --color-line-strong: #c2ced3;
-  --color-ink: #0f1f29;
-  --color-muted: #4d5f6a;
-  --color-subtle: #5e6e77;
+  --color-raised: #fafafa;
+  --color-sunken: #efeff0;
+  --color-line: #ebebeb;
+  --color-line-strong: #dcdcde;
+  --color-ink: #111111;
+  --color-muted: #5f6570;
+  --color-subtle: #6b7280;
 
-  /* The shell: the deep ink frame around the workspace. */
-  --color-shell: #0c1a24;
-  --color-shell-raised: #142734;
-  --color-shell-line: #213846;
-  --color-shell-text: #e4edf0;
-  --color-shell-muted: #8fa5b0;
+  /* Dark surfaces: primary buttons, the active nav pill, the review queue. */
+  --color-shell: #111111;
+  --color-shell-raised: #1c1c1c;
+  --color-shell-line: #2b2b2b;
+  --color-shell-text: #f5f5f5;
+  --color-shell-muted: #a3a3a3;
 
-  /* Signal teal: the primary action, and anything you approved. */
-  --color-accent: #0b7d72;
-  --color-accent-strong: #08645b;
-  --color-accent-soft: #dcf0ec;
-  --color-accent-bright: #3fc4b4;
+  /* Green. accent is dark enough for text on white (5.4:1); lime is for fills,
+     dots and glows only, always with dark text on it. */
+  --color-accent: #2b7a0b;
+  --color-accent-strong: #1f5c06;
+  --color-accent-soft: #effbe5;
+  --color-accent-bright: #6ae619;
+  --color-lime: #6ae619;
+  --color-lime-soft: #dff8c8;
+  --color-lime-deep: #38a100;
 
   /* Indigo: used only for what the AI wrote. */
   --color-ai: #4b4fc4;
   --color-ai-strong: #3a3da3;
-  --color-ai-soft: #ebebfb;
+  --color-ai-soft: #eeeefc;
 
-  --color-success: #17713a;
-  --color-success-soft: #e2f3e8;
+  --color-success: #2b7a0b;
+  --color-success-soft: #effbe5;
   --color-warning: #94520a;
-  --color-warning-soft: #fbefdc;
-  --color-danger: #b3261e;
-  --color-danger-soft: #fbe7e5;
+  --color-warning-soft: #fdf3e2;
+  --color-danger: #be123c;
+  --color-danger-soft: #fdecef;
   --color-info: #245aa8;
-  --color-info-soft: #e5eefb;
+  --color-info-soft: #eaf1fc;
 
   /* Platform colours identify a destination; they are never used for actions. */
   --color-linkedin: #0a66c2;
   --color-x-black: #0f1419;
 
-  /* Radii step down with the size of the thing: panels > cards > controls. */
-  --radius-panel: 1rem;
-  --radius-card: 0.75rem;
-  --radius-control: 0.5rem;
+  /* Radii step down with the size of the thing: panels > cards > controls.
+     Buttons, badges and nav items are fully rounded pills. */
+  --radius-panel: 1.75rem;
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
 
-  --shadow-card: 0 1px 2px rgb(15 31 41 / 0.06), 0 0 0 1px rgb(15 31 41 / 0.02);
-  --shadow-raised: 0 1px 2px rgb(15 31 41 / 0.06), 0 8px 24px -12px rgb(15 31 41 / 0.18);
-  --shadow-focus: 0 0 0 3px rgb(11 125 114 / 0.25);
+  --shadow-card: 0 1px 2px rgb(17 17 17 / 0.04);
+  --shadow-raised: 0 1px 2px rgb(17 17 17 / 0.04), 0 16px 40px -20px rgb(17 17 17 / 0.16);
+  --shadow-focus: 0 0 0 4px rgb(106 230 25 / 0.35);
+}
+
+/* A soft lime glow fading in from one edge, for heroes and key panels. */
+@utility glow-lime {
+  background-image:
+    radial-gradient(60rem 30rem at 100% 0%, rgb(106 230 25 / 0.55), transparent 60%),
+    radial-gradient(40rem 24rem at 85% 0%, rgb(56 161 0 / 0.35), transparent 70%);
+}
+
+/* The same glow, faint enough to sit behind page content. */
+@utility glow-lime-faint {
+  background-image: radial-gradient(56rem 22rem at 100% -6rem, rgb(106 230 25 / 0.2), transparent 70%);
 }
 
 @layer base {
@@ -76,11 +95,11 @@
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--color-accent-soft);
+    background: var(--color-lime-soft);
     color: var(--color-ink);
   }
 }

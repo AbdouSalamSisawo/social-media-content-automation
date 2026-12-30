@@ -35,8 +35,8 @@ export function MediaCard({
   }
 
   return (
-    <li className="group/card relative flex flex-col rounded-card border border-line bg-surface shadow-card">
-      <div className="relative overflow-hidden rounded-t-card">
+    <li className="group/card relative flex flex-col rounded-[1.5rem] border border-line bg-surface p-2 shadow-card transition-shadow hover:shadow-raised">
+      <div className="relative overflow-hidden rounded-[1.125rem]">
         <a
           href={`/media-file/${asset.id}`}
           target="_blank"
@@ -49,14 +49,14 @@ export function MediaCard({
         </a>
         <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-between gap-2">
           {order ? (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-shell/80 px-1.5 text-[0.6875rem] font-semibold text-white tabular-nums backdrop-blur-sm">
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-ink/85 px-1.5 text-[0.6875rem] font-semibold text-lime tabular-nums backdrop-blur-sm">
               {index + 1}
             </span>
           ) : (
             <span />
           )}
           {!asset.alt_text && (
-            <span className="inline-flex h-6 items-center gap-1 rounded-full bg-warning-soft px-2 text-xs font-medium text-warning shadow-sm">
+            <span className="inline-flex h-6 items-center gap-1 rounded-full border border-[#f2c98a] bg-warning-soft px-2 text-xs font-medium text-warning shadow-sm">
               <Icon name="warning" size={12} />
               No alt text
             </span>
@@ -64,7 +64,7 @@ export function MediaCard({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-3.5">
+      <div className="flex flex-1 flex-col gap-3 px-2 pt-3 pb-1">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-ink" title={asset.file_name}>
             {asset.file_name}
@@ -72,18 +72,26 @@ export function MediaCard({
           <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs text-muted tabular-nums">
             {asset.width && asset.height ? <span>{`${asset.width}×${asset.height}`}</span> : null}
             <span>{formatBytes(asset.byte_size)}</span>
-            {campaignTitle && (
-              <span className="inline-flex min-w-0 items-center gap-1">
-                <Icon name="campaigns" size={12} />
-                <span className="truncate">{campaignTitle}</span>
-              </span>
-            )}
           </p>
+          {(campaignTitle || asset.is_ai_generated || archived) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {campaignTitle && (
+                <span className="inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border border-lime/50 bg-accent-soft px-2.5 text-xs font-medium text-accent-strong">
+                  <Icon name="campaigns" size={12} />
+                  <span className="truncate">{campaignTitle}</span>
+                </span>
+              )}
+              {asset.is_ai_generated && (
+                <span className="inline-flex h-6 items-center rounded-full border border-[#d6d7f5] bg-ai-soft px-2.5 text-xs font-medium text-ai">AI-generated</span>
+              )}
+              {archived && <span className="inline-flex h-6 items-center rounded-full border border-line bg-raised px-2.5 text-xs font-medium text-muted">Archived</span>}
+            </div>
+          )}
           {asset.alt_text && !editing && <p className="mt-2 line-clamp-2 text-[0.8125rem] leading-relaxed text-ink/80">{asset.alt_text}</p>}
         </div>
 
         {editing ? (
-          <form action={save} className="space-y-2 rounded-control bg-raised p-2.5 ring-1 ring-line">
+          <form action={save} className="space-y-2 rounded-card bg-raised p-3 ring-1 ring-line">
             <label className="block text-xs font-medium text-ink" htmlFor={`alt-${asset.id}`}>
               Alt text
             </label>
@@ -126,7 +134,7 @@ export function MediaCard({
         )}
 
         {moveError && <Alert>{moveError}</Alert>}
-        <div className="mt-auto flex flex-wrap items-center gap-0.5 border-t border-line pt-2.5">
+        <div className="mt-auto flex flex-wrap items-center gap-0.5 border-t border-line pt-2">
           {order && (
             <>
               <IconButton icon="chevronLeft" label={`Move ${asset.file_name} earlier`} disabled={busy || index === 0} onClick={() => move(-1)} />
@@ -145,12 +153,12 @@ export function MediaCard({
           </Button>
           <details className="group/del ml-auto">
             <summary
-              className="grid size-8 cursor-pointer list-none place-items-center rounded-control text-muted hover:bg-danger-soft hover:text-danger group-open/del:bg-danger-soft group-open/del:text-danger"
+              className="grid size-8 cursor-pointer list-none place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger group-open/del:bg-danger-soft group-open/del:text-danger"
               title="Delete"
             >
               <Icon name="trash" size={15} aria-label={`Delete ${asset.file_name}`} />
             </summary>
-            <div className="absolute right-3.5 left-3.5 z-10 mt-2 space-y-2 rounded-card border border-line bg-surface p-3 text-[0.8125rem] shadow-raised">
+            <div className="absolute right-2 left-2 z-10 mt-2 space-y-2 rounded-card border border-line bg-surface p-3 text-[0.8125rem] shadow-raised">
               <p className="text-ink">Delete this image for good?</p>
               <Button type="button" variant="danger" size="sm" disabled={busy} onClick={() => startTransition(() => deleteMediaAsset(asset.id))} className="w-full">
                 Delete image
@@ -171,7 +179,7 @@ function IconButton({ icon, label, disabled, onClick }: { icon: 'chevronLeft' | 
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={cx('grid size-8 place-items-center rounded-control text-muted transition-colors hover:bg-sunken hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent')}
+      className={cx('grid size-8 place-items-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent')}
     >
       <Icon name={icon} size={16} />
     </button>

@@ -23,8 +23,8 @@ export function AutoRefresh({ active, intervalMs = 2500, maxMs = 5 * 60_000 }: {
 
   if (!active) return null
   return (
-    <p role="status" className="inline-flex items-center gap-2 rounded-full bg-info-soft px-3 py-1.5 text-[0.8125rem] font-medium text-info">
-      {!timedOut && <span aria-hidden className="size-2 rounded-full bg-info motion-safe:animate-pulse" />}
+    <p role="status" className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[0.8125rem] font-medium text-ink shadow-card">
+      {!timedOut && <span aria-hidden className="size-2 rounded-full bg-lime shadow-[0_0_0_3px_rgb(106_230_25/0.25)] motion-safe:animate-pulse" />}
       {timedOut ? 'Still working. Reload the page to check again.' : 'Working. This page updates by itself.'}
     </p>
   )

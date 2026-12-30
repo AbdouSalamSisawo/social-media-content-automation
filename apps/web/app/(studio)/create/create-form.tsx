@@ -8,9 +8,9 @@ import { Alert, Button, Field, Input, Select, Textarea, cx } from '@/components/
 type Source = 'url' | 'text' | 'pdf' | 'youtube'
 
 const SOURCES: Array<{ value: Source; label: string; description: string; icon: IconName }> = [
-  { value: 'url', label: 'Link', description: 'An article or web page', icon: 'link' },
+  { value: 'url', label: 'Web URL', description: 'An article or web page', icon: 'link' },
   { value: 'text', label: 'Paste text', description: 'Notes, a transcript, a draft', icon: 'text' },
-  { value: 'pdf', label: 'PDF', description: 'A report with selectable text', icon: 'pdf' },
+  { value: 'pdf', label: 'PDF upload', description: 'A report with selectable text', icon: 'pdf' },
   { value: 'youtube', label: 'YouTube', description: 'A video with captions', icon: 'youtube' },
 ]
 
@@ -47,7 +47,7 @@ export function CreateForm({
   const chosen = state.values?.platforms
   const [platforms, setPlatforms] = useState<string[]>(() => (Array.isArray(chosen) ? chosen.map(String) : PLATFORMS.map((p) => p.value)))
   const togglePlatform = (p: string, on: boolean) => setPlatforms((all) => (on ? [...new Set([...all, p])] : all.filter((x) => x !== p)))
-  const sourceLabel = SOURCES.find((s) => s.value === source)?.label ?? 'source'
+  const sourceNoun = { url: 'link', text: 'text', pdf: 'PDF', youtube: 'video' }[source]
 
   return (
     <form action={action} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -64,7 +64,11 @@ export function CreateForm({
 
         <Step number={1} title="Choose a source" description="Drafts use this source as their only source of facts.">
           <input type="hidden" name="sourceType" value={source} />
-          <div role="radiogroup" aria-label="Source type" className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+          <div
+            role="radiogroup"
+            aria-label="Source type"
+            className="grid grid-cols-2 gap-1 rounded-[1.5rem] border border-line bg-raised p-1 sm:flex sm:rounded-full"
+          >
             {SOURCES.map((option) => {
               const disabled = option.value === 'url' && !linkImportAvailable
               const selected = source === option.value
@@ -77,33 +81,17 @@ export function CreateForm({
                   disabled={disabled}
                   onClick={() => setSource(option.value)}
                   className={cx(
-                    'group relative flex flex-col items-start gap-3 rounded-card border p-3.5 text-left transition-[border-color,background-color,box-shadow] disabled:cursor-not-allowed disabled:opacity-50',
-                    selected
-                      ? 'border-accent bg-accent-soft/60 shadow-[0_0_0_1px_var(--color-accent)]'
-                      : 'border-line-strong bg-surface hover:border-subtle hover:bg-raised',
+                    'flex h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+                    selected ? 'bg-ink text-white shadow-[0_1px_2px_rgb(17_17_17/0.25)]' : 'text-muted hover:bg-surface hover:text-ink',
                   )}
                 >
-                  <span
-                    className={cx(
-                      'grid size-9 place-items-center rounded-control ring-1 transition-colors',
-                      selected ? 'bg-accent text-white ring-accent' : 'bg-raised text-muted ring-line group-hover:text-ink',
-                    )}
-                  >
-                    <Icon name={option.icon} size={18} />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">{option.label}</span>
-                    <span className="mt-0.5 block text-xs leading-snug text-muted">{option.description}</span>
-                  </span>
-                  {selected && (
-                    <span className="absolute top-3 right-3 grid size-5 place-items-center rounded-full bg-accent text-white">
-                      <Icon name="check" size={12} strokeWidth={3} />
-                    </span>
-                  )}
+                  <Icon name={option.icon} size={16} className={selected ? 'text-lime' : undefined} />
+                  {option.label}
                 </button>
               )
             })}
           </div>
+          <p className="mt-3 text-[0.8125rem] text-muted">{SOURCES.find((s) => s.value === source)?.description}.</p>
           {!linkImportAvailable && (
             <p className="mt-2.5 flex items-center gap-1.5 text-[0.8125rem] text-muted">
               <Icon name="info" size={14} />
@@ -111,7 +99,7 @@ export function CreateForm({
             </p>
           )}
 
-          <div className="mt-5 space-y-4 border-t border-line pt-5">
+          <div className="mt-6 space-y-5 border-t border-line pt-6">
             {source === 'pdf' ? (
               <>
                 <Field
@@ -123,11 +111,13 @@ export function CreateForm({
                   <label
                     htmlFor="file"
                     className={cx(
-                      'flex cursor-pointer flex-col items-center gap-2 rounded-card border border-dashed bg-raised px-4 py-6 text-center transition-colors hover:border-accent hover:bg-accent-soft/40 has-[:focus-visible]:border-accent',
+                      'flex cursor-pointer flex-col items-center gap-2 rounded-card border-2 border-dashed bg-raised px-4 py-8 text-center transition-colors hover:border-lime-deep hover:bg-accent-soft has-[:focus-visible]:border-lime-deep',
                       errors.file ? 'border-danger' : 'border-line-strong',
                     )}
                   >
-                    <Icon name="fileUp" size={22} className="text-subtle" />
+                    <span className="grid size-11 place-items-center rounded-full bg-lime-soft text-accent-strong">
+                      <Icon name="fileUp" size={20} />
+                    </span>
                     <span className="text-sm text-muted">
                       <span className="font-medium text-accent">Choose a PDF</span> from your computer
                     </span>
@@ -139,7 +129,7 @@ export function CreateForm({
                       required
                       aria-invalid={Boolean(errors.file) || undefined}
                       aria-describedby={errors.file ? 'file-error' : undefined}
-                      className="mt-1 block max-w-full text-[0.8125rem] text-muted file:mr-3 file:h-8 file:rounded-control file:border file:border-line-strong file:bg-surface file:px-3 file:text-[0.8125rem] file:font-medium file:text-ink hover:file:bg-raised"
+                      className="mt-1 block max-w-full text-[0.8125rem] text-muted file:mr-3 file:h-8 file:rounded-full file:border file:border-line-strong file:bg-surface file:px-3.5 file:text-[0.8125rem] file:font-medium file:text-ink hover:file:bg-raised"
                     />
                   </label>
                 </Field>
@@ -190,9 +180,9 @@ export function CreateForm({
               {PLATFORMS.map((platform) => (
                 <label
                   key={platform.value}
-                  className="flex cursor-pointer items-center gap-3 rounded-card border border-line-strong bg-surface p-3 transition-colors hover:bg-raised has-checked:border-accent has-checked:bg-accent-soft/60 has-checked:shadow-[0_0_0_1px_var(--color-accent)] has-[:focus-visible]:shadow-focus"
+                  className="flex cursor-pointer items-center gap-3 rounded-full border border-line-strong bg-surface py-2.5 pr-4 pl-2.5 transition-colors hover:bg-raised has-checked:border-lime-deep has-checked:bg-accent-soft has-checked:shadow-[0_0_0_1px_var(--color-lime-deep)] has-[:focus-visible]:shadow-focus"
                 >
-                  <span className={cx('grid size-9 shrink-0 place-items-center rounded-control text-white', platform.value === 'linkedin' ? 'bg-linkedin' : 'bg-x-black')}>
+                  <span className={cx('grid size-10 shrink-0 place-items-center rounded-full text-white', platform.value === 'linkedin' ? 'bg-linkedin' : 'bg-x-black')}>
                     <PlatformMark platform={platform.value} size={16} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -205,7 +195,7 @@ export function CreateForm({
                     value={platform.value}
                     checked={platforms.includes(platform.value)}
                     onChange={(e) => togglePlatform(platform.value, e.target.checked)}
-                    className="size-4 accent-accent"
+                    className="size-[1.125rem] accent-[#38a100]"
                   />
                 </label>
               ))}
@@ -236,10 +226,10 @@ export function CreateForm({
       </div>
 
       {/* What will happen: a summary that follows the choices above. */}
-      <aside className="space-y-4 lg:sticky lg:top-8">
-        <div className="overflow-hidden rounded-panel border border-line bg-surface shadow-raised">
-          <div className="border-b border-line px-5 py-4">
-            <h2 className="text-[0.9375rem] font-semibold text-ink">What you will get</h2>
+      <aside className="space-y-4 lg:sticky lg:top-28">
+        <div className="overflow-hidden rounded-panel border border-line bg-surface glow-lime-faint bg-no-repeat shadow-raised">
+          <div className="border-b border-line px-6 py-5">
+            <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">What you will get</h2>
             <p className="mt-0.5 text-[0.8125rem] text-muted">
               {platforms.length === 0
                 ? 'Pick at least one platform.'
@@ -248,15 +238,15 @@ export function CreateForm({
                   : `${platforms.length} drafts, each waiting for your review.`}
             </p>
           </div>
-          <ol className="space-y-3 px-5 py-4">
-            <Flow icon={SOURCES.find((s) => s.value === source)?.icon ?? 'link'} tone="neutral" title={`Your ${sourceLabel.toLowerCase()}`} text="Imported and kept as the record of what was said." />
+          <ol className="space-y-3.5 px-6 py-5">
+            <Flow icon={SOURCES.find((s) => s.value === source)?.icon ?? 'link'} tone="neutral" title={`Your ${sourceNoun}`} text="Imported and kept as the record of what was said." />
             {PLATFORMS.filter((p) => platforms.includes(p.value)).map((p) => (
               <Flow key={p.value} platform={p.value} tone="ai" title={p.value === 'x' ? 'An X thread' : 'A LinkedIn post'} text="Written by AI from the source only." />
             ))}
             <Flow icon="circleCheck" tone="accent" title="Your approval" text="Edit, approve or reject. Approved drafts go to Typefully, unscheduled." last />
           </ol>
-          <div className="border-t border-line bg-raised px-5 py-4">
-            <Button type="submit" disabled={pending || !aiAvailable || platforms.length === 0} icon={pending ? 'loader' : 'sparkles'} className="w-full">
+          <div className="border-t border-line bg-raised/80 px-6 py-5">
+            <Button type="submit" size="lg" disabled={pending || !aiAvailable || platforms.length === 0} icon={pending ? 'loader' : 'sparkles'} className="w-full">
               {pending ? (source === 'pdf' ? 'Uploading…' : 'Starting…') : platforms.length > 1 ? 'Create drafts' : 'Create draft'}
             </Button>
             <p className="mt-2.5 flex items-center justify-center gap-1.5 text-xs text-muted">
@@ -272,13 +262,13 @@ export function CreateForm({
 
 function Step({ number, title, description, children }: { number: number; title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6" aria-labelledby={`step-${number}`}>
-      <div className="mb-4 flex items-start gap-3">
-        <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-shell text-xs font-semibold text-accent-bright tabular-nums">
+    <section className="rounded-panel border border-line bg-surface p-6 shadow-card sm:p-7" aria-labelledby={`step-${number}`}>
+      <div className="mb-5 flex items-start gap-3">
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-lime tabular-nums">
           {number}
         </span>
         <div>
-          <h2 id={`step-${number}`} className="text-[0.9375rem] font-semibold tracking-[-0.01em] text-ink">
+          <h2 id={`step-${number}`} className="text-base font-semibold tracking-[-0.02em] text-ink">
             {title}
           </h2>
           {description && <p className="mt-0.5 text-[0.8125rem] text-muted">{description}</p>}
@@ -304,11 +294,11 @@ function Flow({
   text: string
   last?: boolean
 }) {
-  const tones = { neutral: 'bg-raised text-muted ring-line', ai: 'bg-ai-soft text-ai ring-ai/20', accent: 'bg-accent-soft text-accent-strong ring-accent/20' }
+  const tones = { neutral: 'bg-raised text-ink ring-line', ai: 'bg-ai-soft text-ai ring-ai/20', accent: 'bg-lime text-ink ring-lime-deep/20' }
   return (
     <li className="relative flex gap-3">
       {!last && <span aria-hidden className="absolute top-9 bottom-[-0.75rem] left-[0.9375rem] w-px bg-line" />}
-      <span className={cx('relative grid size-8 shrink-0 place-items-center rounded-control ring-1', tones[tone])}>
+      <span className={cx('relative grid size-8 shrink-0 place-items-center rounded-full ring-1', tones[tone])}>
         {platform ? <PlatformMark platform={platform} size={14} /> : icon && <Icon name={icon} size={16} />}
         {tone === 'ai' && (
           <span className="absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-ai text-white ring-2 ring-surface">

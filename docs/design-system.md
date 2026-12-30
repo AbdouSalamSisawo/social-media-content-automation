@@ -1,99 +1,120 @@
-# Design system: Signal
+# Design system: Lime
 
-The studio's interface, as redesigned in December 2026. Tokens live in
-`apps/web/app/globals.css`; primitives live in `apps/web/components/ui.tsx`,
-icons in `apps/web/components/icons.tsx` and the app frame in
-`apps/web/components/nav.tsx`. Pages compose these; they do not define colours.
+The studio's interface, as redesigned at the end of December 2026. It replaced
+the earlier dark-sidebar "Signal" design. The visual direction (light canvas,
+lime glow, black pill buttons) took its cue from the Axnix Framer template; no
+template assets, copy or images were used.
 
-No Figma file backs this system: the connected Figma seat is view-only, so the
-decisions are recorded here instead.
+Tokens live in `apps/web/app/globals.css`. Primitives live in
+`apps/web/components/ui.tsx`, icons in `apps/web/components/icons.tsx`, the
+logo in `apps/web/components/brand.tsx` and the app frame in
+`apps/web/components/nav.tsx`. Pages compose these and do not define colours.
 
 ## The idea
 
-The studio does one unusual thing: it writes nothing that its source does not
-say, and posts nothing that a person has not approved. The design makes that
-visible:
+The studio writes nothing its source does not say and posts nothing a person
+has not approved. The design keeps the workspace light and quiet, and saves
+colour for the few things that matter:
 
-- **A dark ink frame** (sidebar, review queue) holds a calm, cool-grey workspace.
-- **Whose words these are** is always shown by colour:
-  - neutral slate for **your source**,
-  - **indigo** for anything the **AI wrote** (chip with a sparkle and the model name, and an indigo rail on drafts),
-  - **teal** for what **you approved** (rail, check, Typefully status).
-- **Drafts are shown as they will read** on LinkedIn or X, not as text boxes.
+- **Lime marks what is ready or approved**: the approved rail on a draft, length
+  counters within the limit, the Typefully "Synced" pill, the Approve button.
+- **Indigo marks what the AI wrote**: the model chip and the rail on unreviewed drafts.
+- **Black pills are actions.** One primary black button per view.
+- **Drafts are shown as they will read** on LinkedIn or X. An X thread is a stack
+  of post cards, each with its own length counter.
 
-The bold element is the review queue on the overview. Everything else is quiet.
+The one dark element is the review queue on the overview, lit by a lime glow.
 
 ## Colour
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `shell` | `#0c1a24` | Sidebar, review queue, avatars |
-| `canvas` | `#eef2f3` | Page background |
-| `surface` / `raised` / `sunken` | `#ffffff` / `#f7f9fa` / `#e6ecee` | Cards, hover and header rows, tracks |
-| `ink` / `muted` / `subtle` | `#0f1f29` / `#4d5f6a` / `#74858f` | Text, in three levels |
-| `accent` | `#0b7d72` | Primary actions, approved state, focus |
-| `accent-bright` | `#3fc4b4` | Accent on the dark shell only |
+| `canvas` | `#f4f4f5` | Page background |
+| `surface` / `raised` / `sunken` | `#ffffff` / `#fafafa` / `#efeff0` | Cards, inset rows, tracks |
+| `line` / `line-strong` | `#ebebeb` / `#dcdcde` | Borders; inputs use the stronger line |
+| `ink` / `muted` / `subtle` | `#111111` / `#5f6570` / `#6b7280` | Text in three levels; primary buttons |
+| `lime` / `lime-deep` / `lime-soft` | `#6ae619` / `#38a100` / `#dff8c8` | Glow, approved state, focus ring |
+| `accent` / `accent-strong` / `accent-soft` | `#2b7a0b` / `#1f5c06` / `#effbe5` | Green text and links on light backgrounds |
+| `shell` | `#111111` | The dark review queue |
 | `ai` | `#4b4fc4` | AI-written content only, never actions |
 | `success`, `warning`, `danger`, `info` | see CSS | Status, each with a `-soft` background |
 | `linkedin`, `x-black` | `#0a66c2`, `#0f1419` | Platform marks only |
 
-Rules: one primary action per view. Indigo is never a button. Platform colours
-identify a destination and never style an action. Body text on `canvas` and
-`surface` meets WCAG AA; `subtle` (4.6:1 on the canvas) is for metadata and icons.
+Contrast rules:
+
+- Lime is a fill or a glow; text on it is always `ink` (11.6:1). Green text uses
+  `accent` (5.4:1 on white).
+- `muted` is 5.3:1 on the canvas. Grey `#6b7280` fails AA there, so it is kept
+  for icons and metadata on white.
+- Indigo is never a button. Platform colours never style an action.
+
+`glow-lime` and `glow-lime-faint` are CSS utilities: two radial gradients from
+the top right, for the sign-in hero, the app background and the Create aside.
 
 ## Type
 
-Geist (UI) and Geist Mono, self-hosted from `app/fonts` (SIL OFL) through
+Geist and Geist Mono, self-hosted from `app/fonts` (SIL OFL) through
 `next/font/local`, so builds need no network.
 
 | Role | Size / weight |
 | --- | --- |
-| Page title | 28 px / 600, tracking −0.025em |
-| Queue headline | 24 px / 600 |
+| Hero (sign-in, 404) | 44–64 px / 600, tracking −0.045em |
+| Page title | 32–38 px / 600, tracking −0.04em |
 | Card title | 15 px / 600 |
-| Body | 14–15 px / 400, line height 1.55–1.6 for post previews |
+| Body | 14–15 px / 400, line height 1.6–1.7 for post previews |
 | Labels, metadata | 13 px / 500 and 400 |
 | Badges, counters | 12 px / 500, tabular figures for numbers |
 
-No all-caps labels. Metadata items are spaced apart, not joined with separators.
+Each page title sits under an `Eyebrow`: a white pill with a lime dot. No
+all-caps labels.
 
 ## Shape and depth
 
-Radii step down with size: `panel` 16 px (review queue, summary panels),
-`card` 12 px, `control` 8 px; badges are pills. Two shadows only: `card` (a
-hairline lift) and `raised` (for panels that float or stick). Borders use `line`;
-inputs use `line-strong`.
+- Buttons, nav items, badges, filter bars, tabs and counters are pills (`rounded-full`).
+- Radii: `panel` 28 px (draft cards, review queue), `card` 20 px, `control` 12 px.
+- Two shadows: `card`, a soft lift, and `raised`, for menus and sticky panels.
+- Focus: an ink outline, plus a lime ring (`shadow-focus`) on fields.
 
 ## Components (`components/ui.tsx`)
 
-`Button` and `ButtonLink` (primary, secondary, ghost, danger, inverse; sm and
-md; optional icon), `Card`, `CardHeader` (optional icon), `PageHeader` (back
-link, leading tile, actions), `IconTile`, `SourceTile`, `PlatformBadge`,
-`Badge` (with status dot), `AiChip`, `Alert` (with icon), `Field` (optional
-marker, error with icon), `Input`, `Textarea`, `Select` (custom chevron),
-`FilterBar`, `SearchInput`, `EmptyState` (icon and action), `Detail`, `Meta`,
-and `buttonClass()` for links that must look like buttons.
+- **Buttons:** `Button` and `ButtonLink`, with primary (black), secondary,
+  ghost, danger, inverse and lime variants in sm, md and lg sizes.
+  `buttonClass()` is for links that must look like buttons.
+- **Layout:** `Card`, `CardHeader`, `PageHeader` (eyebrow, back pill, leading
+  tile, action), `Stat`, `Sparkline`.
+- **Badges and chips:** `Eyebrow`, `Badge` (with tone dot), `AiChip`,
+  `PlatformBadge`, `PlatformChip`, `IconTile`, `SourceTile`.
+- **Filtering:** `SegmentedLinks` (pill tabs that are links, so filters live in
+  the URL), `FilterBar`, `SearchInput`.
+- **Forms:** `Field`, `Input`, `Textarea`, `Select`.
+- **Feedback:** `Alert`, `EmptyState`, `Detail`, `Meta`.
+
+A `Stat` is a key number in a bento card. A `Sparkline` draws a lime area
+chart, and returns nothing when every value is zero.
 
 Icons are Lucide (ISC) path data vendored in `icons.tsx`, 16–18 px, 1.75 stroke.
-Add one by copying its node from `lucide-static`'s `icon-nodes.json`.
 
 ## Layout
 
-- Wide screens (1024 px and up): a 248 px sidebar and a content column of at most 1216 px.
-- Detail pages: content on the left, a 304–336 px side column that sticks while scrolling.
-- Small screens: an ink top bar with a menu button that opens the sidebar as a drawer
-  (Escape or the backdrop closes it). Side columns stack under the content; the overview
-  reorders its panels so the review queue and pipeline come first.
+- A floating top bar: the wordmark on the left, a pill nav in the centre whose
+  active item is black, and a user menu on the right. The content column is at
+  most 1248 px wide.
+- Small screens: the nav moves into a drawer that slides in from the right.
+  Escape or the backdrop closes it.
+- Detail pages: content on the left and a side column that sticks while scrolling.
+- The overview leads with four KPI cards, then the dark review queue.
 
 ## Motion
 
-Only state feedback moves: colour transitions on hover, a 1 px press on buttons, a
-spinner while something runs, a pulse on loading placeholders. Everything is cut to
-zero under `prefers-reduced-motion`.
+Only state feedback moves: colour transitions on hover, a slight lift on cards,
+a pulsing lime dot while a page auto-refreshes, a spinner while something runs.
+Everything is cut to zero under `prefers-reduced-motion`.
 
 ## Honesty rules
 
-- Never show a metric that the API does not return. Scheduling and connected-account
-  counts were removed from the overview because those features are not built.
-- No screens for features without a backend (calendar, analytics, account connections,
-  AI settings). They arrive with roadmap phases 5 and 6.
+- Never show a metric the API does not return. The overview shows "Drafts
+  written" rather than an approved count, because the overview API has none.
+- Sparklines are drawn only from real timestamps (sources added per day).
+- No screens for features without a backend, such as a calendar, analytics or
+  account connections.
+- The sign-in preview is drawn with shapes, not invented data.
