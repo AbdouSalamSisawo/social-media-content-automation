@@ -24,6 +24,7 @@ The pinned iii engine (0.9.0) binds its worker port, **49134**, on all interface
 
 - On Windows, allow `iii.exe` through the firewall on **private networks only**.
 - On a server or in a container, never publish port 49134. Keep it behind a host firewall.
+- `compose.yaml` publishes only Caddy's ports 80 and 443; the database and the engine stay on private container networks. With systemd, the firewall in [docs/deployment.md](../docs/deployment.md) does the same job.
 
 This is tracked in [docs/decisions.md](../docs/decisions.md) (ADR-009) and goes away when the engine can be upgraded.
 
