@@ -79,6 +79,7 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
   return (
     <>
       <PageHeader
+        eyebrow="Draft review"
         back={campaign ? { href: `/campaigns/${campaign.id}`, label: campaign.title } : { href: '/materials', label: 'Sources' }}
         leading={<SourceTile type={material.source_type} size="lg" />}
         title={material.title || 'Untitled source'}
@@ -209,11 +210,11 @@ interface Media {
   known: Map<string, MediaAsset>
 }
 
-/** The rail on the left of a draft says whose words these are: AI (indigo), approved (teal), rejected or failed (red). */
+/** The rail on the left of a draft says whose words these are: AI (indigo), approved (lime), rejected or failed (red). */
 function railClass(draft: Draft) {
   if (draft.generation_status === 'failed' || draft.approval_status === 'rejected') return 'before:bg-danger'
   if (draft.generation_status === 'generating') return 'before:bg-info'
-  if (draft.approval_status === 'approved') return 'before:bg-accent'
+  if (draft.approval_status === 'approved') return 'before:bg-lime'
   if (draft.approval_status === 'archived') return 'before:bg-line-strong'
   return 'before:bg-ai'
 }
@@ -226,11 +227,11 @@ function DraftCard({ draft, materialId, canEdit, media, author }: { draft: Draft
     <article
       aria-label={`${title} draft`}
       className={cx(
-        'relative overflow-hidden rounded-card border border-line bg-surface shadow-card before:absolute before:inset-y-0 before:left-0 before:w-1',
+        'relative overflow-hidden rounded-panel border border-line bg-surface shadow-card before:absolute before:inset-y-0 before:left-0 before:w-1.5',
         railClass(draft),
       )}
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3.5 pr-5 pl-6">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-4 pr-6 pl-7">
         <PlatformBadge platform={draft.platform} />
         <div className="min-w-[11rem] flex-1">
           <h2 className="text-[0.9375rem] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
@@ -301,7 +302,7 @@ function TypefullyStatus({ draft }: { draft: Draft }) {
   const ref = draft.typefully
   if (!ref) return null
   const link = ref.private_url && (
-    <a href={ref.private_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-strong">
+    <a href={ref.private_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-medium text-white hover:bg-[#2a2a2a]">
       Open in Typefully
       <Icon name="external" size={13} />
     </a>
@@ -310,8 +311,11 @@ function TypefullyStatus({ draft }: { draft: Draft }) {
     // Typefully holds the text as approved at ref.revision; later edits reach it on the next approval.
     const current = ref.revision === draft.revision
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-accent-soft/70 px-4 py-3 text-[0.8125rem] text-ink">
-        <Icon name="send" size={15} className="text-accent" />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.5rem] border border-lime/50 bg-accent-soft py-2 pr-2 pl-2 text-[0.8125rem] text-ink sm:rounded-full">
+        <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-lime px-3 text-xs font-semibold text-ink">
+          <Icon name="send" size={13} />
+          {current ? 'Synced' : 'Out of date'}
+        </span>
         <span className="min-w-[12rem] flex-1">
           {current
             ? `Saved in Typefully as an unscheduled draft${draft.media_asset_ids.length ? ', with its images' : ''}.`
@@ -333,7 +337,7 @@ function TypefullyStatus({ draft }: { draft: Draft }) {
     )
   }
   return (
-    <p className="flex items-center gap-2 text-[0.8125rem] text-muted">
+    <p className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-raised px-4 text-[0.8125rem] text-muted">
       <Icon name="loader" size={14} className="motion-safe:animate-spin" />
       Saving to Typefully…
     </p>
