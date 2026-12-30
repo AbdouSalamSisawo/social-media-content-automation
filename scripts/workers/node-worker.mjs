@@ -9,6 +9,7 @@
 
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { exitWhenParentDies } from './parent-watch.mjs'
@@ -36,4 +37,10 @@ if (production) {
 }
 
 exitWhenParentDies()
+if (production) {
+  // The production bundle is an ES module that inlines CommonJS packages
+  // (dotenv, pg, ...). Their require() calls go through a shim that falls back
+  // to a global require, which ES modules do not have; give it one.
+  globalThis.require ??= createRequire(bundle)
+}
 await import(pathToFileURL(bundle).href)
