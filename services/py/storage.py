@@ -31,6 +31,7 @@ def read_object_bytes(storage_key: str, settings: Optional[Settings] = None) -> 
     cfg = settings or get_settings()
     if cfg.storage_provider in ("r2", "s3"):
         import boto3
+        from botocore.config import Config
 
         endpoint = cfg.s3_endpoint or f"https://{cfg.r2_account_id}.r2.cloudflarestorage.com"
         client = boto3.client(
@@ -39,6 +40,10 @@ def read_object_bytes(storage_key: str, settings: Optional[Settings] = None) -> 
             aws_access_key_id=cfg.r2_access_key_id,
             aws_secret_access_key=cfg.r2_secret_access_key,
             region_name=cfg.s3_region or "auto",
+            # Custom endpoints (R2, Oracle, MinIO) are addressed by path, as in
+            # services/ts/storage/provider.ts; boto3 would otherwise put the
+            # bucket in the host name, which such endpoints do not serve.
+            config=Config(s3={"addressing_style": "path"}),
         )
         obj = client.get_object(Bucket=cfg.r2_bucket_name, Key=storage_key)
         return obj["Body"].read()
