@@ -245,7 +245,7 @@ docker compose up -d --build
 docker compose exec app npm run auth:seed
 ```
 
-Before anything listens, a preflight check refuses to start with an unsafe or incomplete configuration, and pending migrations are applied on start. A watchdog restarts the stack if the API stops answering. [docs/deployment.md](docs/deployment.md) covers Compose and systemd, updates, backups and restore, monitoring and common problems.
+Before anything listens, a preflight check refuses to start with an unsafe or incomplete configuration, and pending migrations are applied on start. A watchdog restarts the stack if the API stops answering. To host it for free, see [docs/deploy-free.md](docs/deploy-free.md). [docs/deployment.md](docs/deployment.md) covers Compose and systemd, updates, backups and restore, monitoring and common problems.
 
 ## API reference
 
@@ -342,6 +342,7 @@ The full plan, with progress and the risk register, is in [docs/roadmap.md](docs
 | [docs/decisions.md](docs/decisions.md) | Architecture decision records, including the Motia/iii pin and engine constraints |
 | [docs/roadmap.md](docs/roadmap.md) | Phased plan, risk register, progress and next actions |
 | [docs/deployment.md](docs/deployment.md) | Running it in production: Compose or systemd, HTTPS, backups, updates and monitoring |
+| [docs/deploy-free.md](docs/deploy-free.md) | Hosting it for free: Oracle Always Free, a DuckDNS address, Oracle Object Storage and Ollama |
 | [docs/design-system.md](docs/design-system.md) | The studio's Lime design system: colour, type, components and the rules behind them |
 | [.github/SECURITY.md](.github/SECURITY.md) | Security model and how to report a vulnerability |
 | [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) | Local setup, code layout and conventions |

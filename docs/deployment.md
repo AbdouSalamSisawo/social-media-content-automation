@@ -4,6 +4,9 @@ This guide puts the studio on one Linux server with HTTPS. It is written for
 the owner, who runs it for themselves. The studio is single-tenant: one
 owner account, one server, one instance.
 
+To host it for free on Oracle Cloud's Always Free tier, with a DuckDNS
+address and AI writing by Ollama, follow [deploy-free.md](deploy-free.md).
+
 There are two ways to run it:
 
 - **[Docker Compose](#option-a-docker-compose)** (recommended): PostgreSQL, the
@@ -32,7 +35,7 @@ flowchart LR
 | A Linux server | 2 vCPU and 2 GB RAM is enough. x86-64 or ARM64 (the engine is pinned for both). Ubuntu 24.04 is assumed below |
 | A domain name | An A (and AAAA, if you have IPv6) record for `studio.example.com` pointing at the server |
 | An R2 or S3 bucket | Production refuses local disk storage. Cloudflare R2: create a bucket, then an API token with **Object Read & Write** on it |
-| API keys | OpenAI (or an Ollama server) for drafts, Firecrawl for web pages, Typefully for sending drafts. Each is optional; the studio says what is missing |
+| API keys | OpenAI, or Ollama (`docker compose --profile ollama`, free), for drafts; Firecrawl for web pages; Typefully for sending drafts. Each is optional; the studio says what is missing |
 
 Open only ports 22, 80 and 443:
 
