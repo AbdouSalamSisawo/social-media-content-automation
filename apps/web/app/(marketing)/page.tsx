@@ -6,6 +6,9 @@ import { Features } from '@/components/landing/features'
 import { Hero } from '@/components/landing/hero'
 import { LandingNav } from '@/components/landing/nav'
 
+// Rendered per request so canonical and Open Graph URLs use the runtime APP_URL.
+export const dynamic = 'force-dynamic'
+
 const DESCRIPTION =
   'Turn articles, PDFs, YouTube videos and notes into LinkedIn posts and X threads that only say what the source says. Every draft waits for your approval, then goes to Typefully unscheduled.'
 
