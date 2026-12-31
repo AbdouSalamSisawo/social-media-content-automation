@@ -102,12 +102,35 @@ Icons are Lucide (ISC) path data vendored in `icons.tsx`, 16–18 px, 1.75 strok
 - Small screens: the nav moves into a drawer that slides in from the right.
   Escape or the backdrop closes it.
 - Detail pages: content on the left and a side column that sticks while scrolling.
-- The overview leads with four KPI cards, then the dark review queue.
+- The overview leads with four KPI cards, then the dark review queue. On
+  tablets, studio setup and activity sit side by side.
+- Phones: KPI cards use less padding, review queue titles wrap to two lines,
+  and long page titles start smaller.
+
+## Landing page (`app/(marketing)`, `components/landing/`)
+
+The public page at `/` uses the same tokens and components as the workspace,
+so what a visitor sees is what they will use. Sections, in order: hero with a
+real screenshot in a browser frame, inputs and outputs, the problem and the
+approach, four workflow steps, features (a sticky heading beside stacked
+cards, each on a `panel-lime` wash), principles (a dark bento card for
+grounding), platform limits, FAQ, a lime closing band and the footer.
+
+- Screenshots in `public/landing/` are real captures from a demo workspace at
+  2x, served through `next/image`. Small floating cards over them are real
+  studio components (`PlatformBadge`, `Badge`, `AiChip`), not drawings.
+- Sections alternate canvas and white backgrounds instead of using dividers.
+- The landing page is indexable; the sign-in page and workspace stay noindex.
+- Routing rules live in `lib/routes.ts`: `/`, `/login`, SEO files and
+  `/landing/` are public; a session cookie on `/` redirects to `/overview`.
 
 ## Motion
 
 Only state feedback moves: colour transitions on hover, a slight lift on cards,
 a pulsing lime dot while a page auto-refreshes, a spinner while something runs.
+The landing page adds two entrances: `.rise` once on load for the hero, and
+`.reveal` as sections scroll in, where the browser supports scroll timelines
+(elsewhere they simply appear).
 Everything is cut to zero under `prefers-reduced-motion`.
 
 ## Honesty rules
@@ -117,4 +140,7 @@ Everything is cut to zero under `prefers-reduced-motion`.
 - Sparklines are drawn only from real timestamps (sources added per day).
 - No screens for features without a backend, such as a calendar, analytics or
   account connections.
-- The sign-in preview is drawn with shapes, not invented data.
+- The landing page shows only what works today, with the real limits. It
+  says plainly that the studio does not post, schedule or show analytics, and
+  has no customer counts, testimonials, logos or pricing.
+- The sign-in page shows a real screenshot of draft review, not invented data.

@@ -1,13 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { routeRequest } from './lib/routes'
 import { SESSION_COOKIE } from './lib/session-cookie'
 
-// A fast, optimistic check: no session cookie means no access. Pages still
-// verify the session with the API before showing any data.
+// The landing page and sign-in page are public; everything else needs a
+// session cookie. See lib/routes.ts for the rules.
 export function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname === '/login') return NextResponse.next()
-  if (!request.cookies.get(SESSION_COOKIE)) {
-    return NextResponse.redirect(new URL('/login', request.url))
-  }
+  const decision = routeRequest(request.nextUrl.pathname, Boolean(request.cookies.get(SESSION_COOKIE)))
+  if (decision.action === 'redirect') return NextResponse.redirect(new URL(decision.to, request.url))
   return NextResponse.next()
 }
 

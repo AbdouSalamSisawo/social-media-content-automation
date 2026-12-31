@@ -10,7 +10,7 @@ import { cx } from './ui'
 export { Logo }
 
 const NAV: Array<{ href: string; label: string; icon: IconName }> = [
-  { href: '/', label: 'Overview', icon: 'overview' },
+  { href: '/overview', label: 'Overview', icon: 'overview' },
   { href: '/create', label: 'Create', icon: 'plus' },
   { href: '/campaigns', label: 'Campaigns', icon: 'campaigns' },
   { href: '/materials', label: 'Sources', icon: 'sources' },
@@ -18,7 +18,7 @@ const NAV: Array<{ href: string; label: string; icon: IconName }> = [
 ]
 
 function isActive(pathname: string, href: string) {
-  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
+  return pathname === href || pathname.startsWith(`${href}/`)
 }
 
 type User = { name: string; email: string; role: string }
@@ -98,7 +98,7 @@ export function Shell({ user, signOut, children }: { user: User; signOut: ReactN
 
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
         <div className="mx-auto flex h-16 max-w-[78rem] items-center gap-3 rounded-full border border-line bg-surface/85 pr-2.5 pl-4 shadow-raised backdrop-blur-md sm:pl-5">
-          <Link href="/" aria-label="Content Studio, overview" className="shrink-0 rounded-full">
+          <Link href="/overview" aria-label="Content Studio, overview" className="shrink-0 rounded-full">
             <Wordmark />
           </Link>
 

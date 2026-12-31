@@ -43,8 +43,13 @@ Most AI posting tools write something plausible and publish it. This studio take
 | **Images on posts** | Choose up to 4 images for an X thread or 20 for a LinkedIn post. Images without alt text are flagged. |
 | **Typefully** | An approved draft, with its images and alt text, becomes an unscheduled Typefully draft. Approving it again after an edit updates the same draft. |
 | **Overview** | Counts, recent sources, workflow activity, and which integrations are configured. |
+| **Landing page** | A public page at `/` that explains the studio with real screenshots, and sends visitors to sign-in. Signed-in owners go straight to `/overview`. |
 
 ## Screenshots
+
+<img src="docs/images/screenshots/landing.webp" alt="The public landing page: the headline, Get started and See how it works, and the studio overview in a browser frame">
+
+<sub>The public landing page at <code>/</code>. The workspace lives at <code>/overview</code> and behind sign-in.</sub>
 
 <table>
   <tr>
@@ -215,7 +220,7 @@ npm run auth:seed          # creates the owner account (prompts for a password)
 npm run dev                # engine, workers and studio
 ```
 
-Open **<http://127.0.0.1:3001>** and sign in. `Ctrl+C` stops everything; `npm run stop` cleans up after an interrupted run.
+Open **<http://127.0.0.1:3001>** for the landing page, then **Sign in** to reach the workspace at `/overview`. `Ctrl+C` stops everything; `npm run stop` cleans up after an interrupted run.
 
 > [!IMPORTANT]
 > On Windows, allow `iii.exe` through the firewall on **private networks only**. The pinned engine binds its worker port (49134) on all interfaces and has no worker authentication. See [SECURITY.md](.github/SECURITY.md).

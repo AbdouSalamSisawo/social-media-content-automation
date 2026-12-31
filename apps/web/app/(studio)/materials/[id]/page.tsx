@@ -311,17 +311,17 @@ function TypefullyStatus({ draft }: { draft: Draft }) {
     // Typefully holds the text as approved at ref.revision; later edits reach it on the next approval.
     const current = ref.revision === draft.revision
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.5rem] border border-lime/50 bg-accent-soft py-2 pr-2 pl-2 text-[0.8125rem] text-ink sm:rounded-full">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-card border border-lime/50 bg-accent-soft p-2 text-[0.8125rem] text-ink sm:flex sm:rounded-full">
         <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-lime px-3 text-xs font-semibold text-ink">
           <Icon name="send" size={13} />
           {current ? 'Synced' : 'Out of date'}
         </span>
-        <span className="min-w-[12rem] flex-1">
+        {link && <span className="justify-self-end sm:order-last">{link}</span>}
+        <span className="col-span-2 px-1.5 pb-1 leading-snug sm:flex-1 sm:p-0">
           {current
             ? `Saved in Typefully as an unscheduled draft${draft.media_asset_ids.length ? ', with its images' : ''}.`
             : 'Typefully has the earlier approved version. Approving this one updates it.'}
         </span>
-        {link}
       </div>
     )
   }

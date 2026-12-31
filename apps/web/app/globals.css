@@ -115,3 +115,44 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* The landing page's lime panels: a soft wash behind product UI. */
+@utility panel-lime {
+  background-image:
+    radial-gradient(36rem 22rem at 100% 100%, rgb(106 230 25 / 0.55), transparent 65%),
+    radial-gradient(28rem 18rem at 0% 0%, rgb(223 248 200 / 0.9), transparent 70%),
+    linear-gradient(180deg, #f7fdf1, #eefbe2);
+}
+
+/* A faint grid, for the hero backdrop only. */
+@utility grid-faint {
+  background-image:
+    linear-gradient(to right, rgb(17 17 17 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(17 17 17 / 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
+}
+
+/* Entrances. The hero rises once on load; later sections rise as they scroll
+   into view where the browser supports scroll timelines, and simply appear
+   where it does not. Both stay still under prefers-reduced-motion. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}

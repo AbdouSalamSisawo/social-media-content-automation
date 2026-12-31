@@ -140,7 +140,7 @@ export function PageHeader({
           {leading}
           <div className="min-w-0">
             {eyebrow && <Eyebrow className="mb-3">{eyebrow}</Eyebrow>}
-            <h1 className="text-[2rem] leading-[1.1] font-semibold tracking-[-0.04em] text-ink sm:text-[2.375rem]">{title}</h1>
+            <h1 className="text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.04em] text-ink sm:text-[2.375rem]">{title}</h1>
             {description && <div className="mt-2 max-w-2xl text-[0.9375rem] leading-relaxed text-muted">{description}</div>}
           </div>
         </div>
@@ -439,18 +439,18 @@ export function Stat({
 }) {
   const body = (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[0.8125rem] font-medium text-muted">{label}</p>
+      <div className="flex items-start justify-between gap-2 sm:items-center sm:gap-3">
+        <p className="pt-1.5 text-[0.8125rem] leading-snug font-medium text-muted sm:pt-0">{label}</p>
         {icon && <IconTile name={icon} size="sm" tone={tone === 'neutral' ? 'neutral' : tone} />}
       </div>
-      <p className="mt-3 text-[2.25rem] leading-none font-semibold tracking-[-0.045em] text-ink tabular-nums">{value}</p>
-      {hint && <div className="mt-2 text-[0.8125rem] text-muted">{hint}</div>}
+      <p className="mt-3 text-[1.875rem] leading-none font-semibold tracking-[-0.045em] text-ink tabular-nums sm:text-[2.25rem]">{value}</p>
+      {hint && <div className="mt-2 text-xs leading-snug text-muted sm:text-[0.8125rem]">{hint}</div>}
       {children}
     </>
   )
-  const cls = 'block rounded-card border border-line bg-surface p-5 shadow-card'
+  const cls = 'block rounded-card border border-line bg-surface p-4 shadow-card sm:p-5'
   return href ? (
-    <Link href={href} className={cx(cls, 'transition-[border-color,box-shadow] hover:border-ink/20 hover:shadow-raised')}>
+    <Link href={href} className={cx(cls, 'transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-ink/20 hover:shadow-raised')}>
       {body}
     </Link>
   ) : (
