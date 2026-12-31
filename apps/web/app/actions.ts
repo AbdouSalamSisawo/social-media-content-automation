@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { apiRequest } from '@/lib/api'
 import { SESSION_COOKIE, sessionCookieOptions } from '@/lib/session-cookie'
+import { WORKSPACE_HOME } from '@/lib/routes'
 import type { SessionUser } from '@/lib/types'
 
 export interface FormState {
@@ -37,7 +38,7 @@ export async function login(_prev: FormState, form: FormData): Promise<FormState
   }
 
   ;(await cookies()).set(SESSION_COOKIE, res.data.sessionToken, sessionCookieOptions(new Date(res.data.expiresAt)))
-  redirect('/')
+  redirect(WORKSPACE_HOME)
 }
 
 export async function logout(): Promise<void> {

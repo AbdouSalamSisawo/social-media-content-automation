@@ -14,7 +14,7 @@ export default function NotFound() {
         <h1 className="mt-6 text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.05em] text-ink sm:text-[3.25rem]">Page not found</h1>
         <p className="mt-3 max-w-md text-base leading-relaxed text-muted">This page does not exist, or it belongs to another workspace.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <ButtonLink href="/" size="lg" icon="arrowLeft">
+          <ButtonLink href="/overview" size="lg" icon="arrowLeft">
             Back to the overview
           </ButtonLink>
           <ButtonLink href="/create" size="lg" variant="secondary">

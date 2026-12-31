@@ -5,12 +5,13 @@ import { Icon, PlatformMark } from '@/components/icons'
 import { Logo, Wordmark } from '@/components/brand'
 import { Eyebrow, buttonClass } from '@/components/ui'
 import { getSession } from '@/lib/session'
+import { WORKSPACE_HOME } from '@/lib/routes'
 import { LoginForm } from './login-form'
 
 export const metadata: Metadata = { title: 'Sign in' }
 
 export default async function LoginPage() {
-  if (await getSession()) redirect('/')
+  if (await getSession()) redirect(WORKSPACE_HOME)
   return (
     <div className="relative min-h-screen overflow-hidden bg-canvas">
       <div aria-hidden className="pointer-events-none absolute inset-0 glow-lime bg-no-repeat" />
