@@ -51,7 +51,7 @@ export function CampaignForm({
       <Card className="space-y-5 rounded-panel p-6 sm:p-7">
         <div>
           <h2 className="text-base font-semibold tracking-[-0.02em] text-ink">The brief</h2>
-          <p className="mt-0.5 text-[0.8125rem] text-muted">What the campaign is for. The description and objectives also guide the AI.</p>
+          <p className="mt-0.5 text-[0.8125rem] text-muted">What the campaign is for, kept with its sources and drafts. Drafts are written from each source alone.</p>
         </div>
         <Field label="Title" htmlFor="title" error={errors.title}>
           <Input id="title" name="title" required maxLength={200} invalid={Boolean(errors.title)} defaultValue={initial('title', campaign?.title ?? '')} />
