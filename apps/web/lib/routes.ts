@@ -5,13 +5,16 @@
 export const WORKSPACE_HOME = '/overview'
 
 /** Pages anyone may open without a session. */
-const PUBLIC_PATHS = new Set(['/', '/login', '/robots.txt', '/sitemap.xml', '/opengraph-image', '/twitter-image'])
+const PUBLIC_PATHS = new Set(['/', '/login', '/robots.txt', '/sitemap.xml'])
+
+/** The landing page's share images, which Next.js serves with a hash suffix. */
+const SHARE_IMAGE = /^\/(opengraph|twitter)-image(-[a-z0-9]+)?$/
 
 /** Static files for the public pages, such as the landing page's screenshots. */
 const PUBLIC_PREFIXES = ['/landing/']
 
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.has(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  return PUBLIC_PATHS.has(pathname) || SHARE_IMAGE.test(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
 }
 
 export type RouteDecision = { action: 'next' } | { action: 'redirect'; to: string }
