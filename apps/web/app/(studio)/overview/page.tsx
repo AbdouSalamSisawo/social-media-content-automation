@@ -64,18 +64,19 @@ export default async function OverviewPage() {
         </Stat>
       </section>
 
-      {/* Two columns on wide screens; on narrow ones the panels interleave by importance. */}
-      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start">
+      {/* Two columns on wide screens; on narrower ones the panels interleave by importance,
+          with setup and activity side by side on tablets. */}
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start xl:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="contents min-w-0 xl:block xl:space-y-6">
         {/* The review queue: the one thing that needs a person. */}
-        <section aria-labelledby="queue-title" className="relative order-1 overflow-hidden rounded-panel bg-shell text-shell-text shadow-raised">
+        <section aria-labelledby="queue-title" className="relative order-1 overflow-hidden md:col-span-2 xl:col-span-1 rounded-panel bg-shell text-shell-text shadow-raised">
           <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-lime/25 blur-3xl" />
-          <div className="relative flex flex-wrap items-end justify-between gap-4 px-7 pt-7 pb-6">
+          <div className="relative flex flex-wrap items-end justify-between gap-4 px-5 pt-6 pb-5 sm:px-7 sm:pt-7 sm:pb-6">
             <div>
               <Eyebrow tone="dark">
                 <span id="queue-title">Review queue</span>
               </Eyebrow>
-              <p className="mt-4 text-[1.75rem] leading-tight font-semibold tracking-[-0.035em] text-white">
+              <p className="mt-4 text-[1.5rem] leading-tight font-semibold tracking-[-0.035em] text-white sm:text-[1.75rem]">
                 {waiting === 0 ? 'Nothing is waiting for you' : waiting === 1 ? 'One draft is waiting for you' : `${waiting} drafts are waiting for you`}
               </p>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-shell-muted">
@@ -91,21 +92,27 @@ export default async function OverviewPage() {
             )}
           </div>
           {toReview.length > 0 && (
-            <ul className="relative space-y-2 px-4 pb-4">
+            <ul className="relative space-y-2 px-3 pb-3 sm:px-4 sm:pb-4">
               {toReview.slice(0, 5).map((m) => (
                 <li key={m.id}>
-                  <Link href={`/materials/${m.id}`} className="group flex items-center gap-4 rounded-card border border-shell-line bg-shell-raised px-4 py-3.5 transition-colors hover:border-lime/40">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-shell text-lime ring-1 ring-shell-line">
+                  <Link href={`/materials/${m.id}`} className="group flex items-center gap-3 rounded-card border border-shell-line bg-shell-raised px-3.5 py-3.5 transition-colors hover:border-lime/40 sm:gap-4 sm:px-4">
+                    <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-shell text-lime ring-1 ring-shell-line min-[420px]:grid">
                       <Icon name={sourceIconFor(m.source_type)} size={17} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{m.title || m.source_url || 'Untitled'}</p>
-                      <p className="mt-0.5 truncate text-[0.8125rem] text-shell-muted">{m.campaign_title ?? sourceTypeName(m.source_type)}</p>
+                      <p className="line-clamp-2 text-sm leading-snug font-medium text-white sm:truncate">{m.title || m.source_url || 'Untitled'}</p>
+                      <p className="mt-0.5 truncate text-[0.8125rem] text-shell-muted">
+                        {m.campaign_title ?? sourceTypeName(m.source_type)}
+                        <span className="text-[#f6c87a] sm:hidden">
+                          {' · '}
+                          {m.awaiting_approval_count === 1 ? '1 draft' : `${m.awaiting_approval_count} drafts`}
+                        </span>
+                      </p>
                     </div>
                     <span className="hidden h-6 items-center rounded-full border border-[#5c4210] bg-[#2a1f08] px-2.5 text-xs font-medium text-[#f6c87a] sm:inline-flex">
                       {m.awaiting_approval_count === 1 ? '1 draft' : `${m.awaiting_approval_count} drafts`}
                     </span>
-                    <span className="inline-flex h-8 items-center gap-1 rounded-full bg-lime px-3.5 text-[0.8125rem] font-medium text-ink">
+                    <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-lime px-3 text-[0.8125rem] font-medium text-ink sm:px-3.5">
                       Review
                       <Icon name="chevronRight" size={15} className="transition-transform group-hover:translate-x-0.5" />
                     </span>
@@ -116,7 +123,7 @@ export default async function OverviewPage() {
           )}
         </section>
 
-        <Card className="order-2 min-w-0">
+        <Card className="order-2 min-w-0 md:col-span-2 xl:col-span-1">
           <CardHeader
             icon="sources"
             title="Recent sources"
